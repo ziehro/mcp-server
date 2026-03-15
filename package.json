@@ -1,0 +1,42 @@
+{
+  "name": "@driftwest/mcp-server",
+  "version": "1.1.0",
+  "description": "MCP server for DriftWest environmental data — 28 tools: EMF sensors, space weather, 355 beaches, wildfire monitoring, air quality, and seismic activity. Free tier + $29/mo researcher.",
+  "main": "index.js",
+  "bin": {
+    "driftwest-mcp": "./index.js"
+  },
+  "scripts": {
+    "start": "node index.js"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "environmental-data",
+    "emf",
+    "space-weather",
+    "beaches",
+    "water-quality",
+    "wildfire",
+    "air-quality",
+    "earthquake",
+    "seismic",
+    "ai-agent",
+    "claude",
+    "ai-tools"
+  ],
+  "author": "DriftWest Labs <info@driftwest.xyz>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/driftwest/mcp-server"
+  },
+  "homepage": "https://driftwest.xyz",
+  "mcpName": "driftwest/mcp-server",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  }
+}

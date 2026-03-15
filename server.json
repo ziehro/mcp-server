@@ -1,0 +1,57 @@
+{
+  "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
+  "name": "driftwest/mcp-server",
+  "description": "Environmental data MCP server — 28 tools: EMF sensors, space weather, 355 beaches, wildfire monitoring, air quality, and seismic activity across Western Canada and Pacific Northwest.",
+  "version": "1.1.0",
+  "repository": {
+    "url": "https://github.com/driftwest/mcp-server",
+    "source": "https://github.com/driftwest/mcp-server"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "name": "@driftwest/mcp-server",
+      "version": "1.1.0",
+      "runtime": "node",
+      "runtimeArgs": [],
+      "environmentVariables": [
+        {
+          "name": "DRIFTWEST_API_KEY",
+          "description": "API key for DriftWest environmental data (register free at https://driftwest.xyz/api/account/register)",
+          "required": false
+        }
+      ]
+    }
+  ],
+  "tools": [
+    { "name": "emf_latest", "description": "Latest EMF reading from any sensor node" },
+    { "name": "emf_stats", "description": "24-hour statistics for all EMF sensor nodes" },
+    { "name": "emf_history", "description": "Historical EMF time-series data" },
+    { "name": "sensor_nodes", "description": "List all sensor nodes with online/offline status" },
+    { "name": "space_weather", "description": "Current Kp/Dst index, solar wind speed, disturbance score" },
+    { "name": "space_weather_alerts", "description": "Active NOAA space weather alerts" },
+    { "name": "emf_correlations", "description": "EMF vs weather/lunar/seismic correlation report" },
+    { "name": "search_beaches", "description": "Geographic beach search across 355 beaches" },
+    { "name": "beach_detail", "description": "Complete beach dossier with all environmental indices" },
+    { "name": "water_quality_rankings", "description": "Beaches ranked by Water Quality Index" },
+    { "name": "biodiversity_rankings", "description": "Beaches ranked by biodiversity score" },
+    { "name": "recreation_rankings", "description": "Beaches ranked by recreation suitability" },
+    { "name": "shoreline_risk", "description": "Beaches by environmental risk level" },
+    { "name": "beach_compare", "description": "Side-by-side comparison of up to 10 beaches" },
+    { "name": "water_trends", "description": "Provincial water quality statistics" },
+    { "name": "algae_risk", "description": "Algae bloom risk analysis" },
+    { "name": "wildfire_current", "description": "Active fires, danger level, city proximity scores" },
+    { "name": "wildfire_hotspots", "description": "Fire hotspot locations from NASA FIRMS satellite" },
+    { "name": "wildfire_smoke_impact", "description": "Per-city smoke impact with AQI and PM2.5" },
+    { "name": "air_quality_current", "description": "All 12 cities with AQI and health risk scores" },
+    { "name": "air_quality_city", "description": "Detailed pollutant breakdown for one city" },
+    { "name": "air_quality_rankings", "description": "Cities ranked by health risk score" },
+    { "name": "air_quality_alerts", "description": "Cities exceeding AQI 100" },
+    { "name": "seismic_recent", "description": "Recent global earthquakes (M2.5+) from USGS" },
+    { "name": "seismic_canada", "description": "Canadian earthquakes only (M1.0+)" },
+    { "name": "seismic_activity_score", "description": "Risk zone scores for 5 Canadian zones" },
+    { "name": "seismic_nearby", "description": "Earthquakes near a geographic point" },
+    { "name": "alberta_environment", "description": "Combined EMF + water quality + space weather dashboard" },
+    { "name": "safety_check", "description": "Composite go/no-go verdict for air quality, wildfire, seismic" }
+  ]
+}
