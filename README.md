@@ -85,7 +85,6 @@ Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 | `sensor_nodes` | List all nodes with online/offline status |
 | `space_weather` | Current Kp/Dst, solar wind, disturbance score |
 | `space_weather_alerts` | Active NOAA space weather alerts |
-| `emf_correlations` | EMF vs weather/lunar/seismic correlation report |
 
 ### Coastal Environment (355 beaches)
 | Tool | Description |
@@ -93,11 +92,11 @@ Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 | `search_beaches` | Geographic beach search with all indices |
 | `beach_detail` | Complete beach dossier |
 | `water_quality_rankings` | Beaches ranked by WQI |
-| `biodiversity_rankings` | Beaches ranked by biodiversity |
-| `recreation_rankings` | Beaches ranked by recreation suitability |
-| `shoreline_risk` | Beaches by environmental risk level |
-| `beach_compare` | Side-by-side comparison of up to 10 beaches |
-| `water_trends` | Provincial water quality statistics |
+| `biodiversity_hotspots` | Beaches ranked by biodiversity |
+| `nearby_beaches` | Find nearby beaches by location |
+| `shoreline_risk_alerts` | Beaches by environmental risk level |
+| `compare_beaches` | Side-by-side comparison of up to 10 beaches |
+| `water_quality_summary` | Provincial water quality statistics |
 | `algae_risk` | Algae bloom risk analysis |
 
 ### Wildfire Monitoring
@@ -140,7 +139,7 @@ Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
 ## Data Sources
 
-- **EMF Sensors**: 8 ESP32 nodes in Alberta (sub-minute resolution)
+- **EMF Sensors**: 3 ESP32 EMF nodes + 1 house monitor + 2 GOES satellite feeds in Alberta (sub-minute resolution)
 - **Space Weather**: NOAA GOES satellites, Kp/Dst indices
 - **Coastal**: 355 beaches across BC, Alberta, Oregon (Sentinel-2, Landsat 8/9)
 - **Wildfire**: NASA FIRMS satellite fire detection (15-min refresh)

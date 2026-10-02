@@ -1,0 +1,26 @@
+{
+  "tiers": {
+    "free": {
+      "description": "Free tier — 11 core tools for environmental monitoring and EMF mystery",
+      "tools": [
+        "emf_latest",
+        "emf_stats",
+        "sensor_nodes",
+        "space_weather",
+        "search_beaches",
+        "air_quality_current",
+        "wildfire_current",
+        "seismic_recent",
+        "safety_check",
+        "emf_mystery",
+        "mystery_game_status"
+      ]
+    },
+    "pro": {
+      "description": "DriftWest Pro ($19/mo) — All 40 tools including deep analysis, comparisons, and full mystery game",
+      "price": "$19/month",
+      "upgrade_url": "https://driftwest.xyz/mcp-pro.html"
+    }
+  },
+  "gate_message": "This tool requires DriftWest Pro ($19/mo). You're on the free tier which includes 11 core tools. Upgrade at https://driftwest.xyz/mcp-pro.html to unlock all 40 tools including deep analysis, beach comparisons, biodiversity data, and the full EMF Mystery Game."
+}
