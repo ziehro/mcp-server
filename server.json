@@ -2,7 +2,7 @@
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
   "description": "Environmental data MCP server \u2014 43 tools: EMF sensors, Alberta storm-day (lightning) index, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
-  "version": "1.6.0",
+  "version": "1.7.1",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.6.0",
+      "version": "1.7.1",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -228,6 +228,22 @@
     {
       "name": "dry_lightning_recent",
       "description": "Every Alberta cell hit by dry lightning in the last 1-14 days"
+    },
+    {
+      "name": "greenness_quarter",
+      "description": "Alberta quarter section: latest Sentinel-2 NDVI vs its own 5-season normal (%), plus last summer"
+    },
+    {
+      "name": "greenness_history",
+      "description": "Every 5-day greenness reading and season summary for one quarter, 2020+"
+    },
+    {
+      "name": "greenness_township",
+      "description": "Every quarter in an Alberta township at one 5-day reading, vs normal"
+    },
+    {
+      "name": "greenness_recent",
+      "description": "Covered quarters running furthest below their own greenness normal"
     }
   ]
 }
