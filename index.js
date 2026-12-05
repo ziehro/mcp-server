@@ -32,7 +32,8 @@ const API_KEY = process.env.DRIFTWEST_API_KEY || '';
 // ── Tier Gating ──
 
 const tierConfig = JSON.parse(fs.readFileSync(path.join(__dirname, 'tier-config.json'), 'utf8'));
-const apiKeys = JSON.parse(fs.readFileSync(path.join(__dirname, 'api-keys.json'), 'utf8'));
+let apiKeys = { keys: {} };
+try { apiKeys = JSON.parse(fs.readFileSync(path.join(__dirname, 'api-keys.json'), 'utf8')); } catch { /* not shipped in npm package: everyone is free tier */ }
 const FREE_TOOLS = new Set(tierConfig.tiers.free.tools);
 const GATE_MESSAGE = tierConfig.gate_message;
 
