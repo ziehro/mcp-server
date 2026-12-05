@@ -16,7 +16,10 @@
         "mystery_game_status",
         "storm_days_point",
         "storm_days_season",
-        "storm_days_grid"
+        "storm_days_grid",
+        "smoke_days_point",
+        "smoke_days_season",
+        "smoke_days_grid"
       ]
     },
     "pro": {

@@ -660,14 +660,15 @@ server.tool(
 // ── Prairie Storm-Day Index (Alberta, GOES GLM 2018+) ──
 // Gated server-side by its own key (sdi_*), so these pass the local tier gate.
 const STORM_KEY = process.env.DRIFTWEST_STORM_KEY || '';
-async function stormCall(endpoint, params) {
+async function stormCall(endpoint, params, product = 'storm-days') {
   const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
   const headers = STORM_KEY ? { 'X-API-Key': STORM_KEY } : {};
-  const res = await fetch(`${BASE_URL}/api/storm-days/${endpoint}?${qs}`, { headers });
+  const res = await fetch(`${BASE_URL}/api/${product}/${endpoint}?${qs}`, { headers });
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    return { content: [{ type: 'text', text: `Storm-Day Index ${res.status}: ${msg}${res.status === 402 ? '\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/storm-days.html' : ''}` }], isError: res.status >= 500 };
+    const name = product === 'smoke-days' ? 'Smoke-Day Index' : 'Storm-Day Index';
+    return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${product}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
 }
@@ -703,6 +704,38 @@ server.tool(
     year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
   },
   async ({ bbox, year }) => stormCall('grid', { bbox, year })
+);
+
+// ── Prairie Smoke-Day Index (Alberta, NOAA HMS 2006+) — same key + grid as Storm-Day ──
+server.tool(
+  'smoke_days_point',
+  'Prairie Smoke-Day Index: days per fire season (May 1–Oct 31) with medium/heavy wildfire smoke OVERHEAD at any Alberta lat/lon, 2006–present, from NOAA HMS analyst-drawn satellite smoke polygons on a ~5 km grid. Returns medium+, heavy and any-smoke days per year, the normal, each year vs normal and rank, this season-to-date vs normal-to-date, and the last 14 days. Use for solar yield shortfalls/P90, outdoor event or filming risk, seasonal planning. Smoke aloft counts too: this is NOT air quality, AQI, PM2.5 or a health measure. Free without a key (20 lookups/day).',
+  {
+    lat: z.number().describe('Latitude, 48.9 to 56.6'),
+    lon: z.number().describe('Longitude, -120.1 to -109.9')
+  },
+  async ({ lat, lon }) => stormCall('point', { lat, lon }, 'smoke-days')
+);
+
+server.tool(
+  'smoke_days_season',
+  'Prairie Smoke-Day Index: every smoke-overhead day (with HMS density light/medium/heavy) for one Alberta lat/lon in a given season, plus days with no HMS file. Needs a Smoke Pro or Storm+Smoke key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().describe('Latitude'),
+    lon: z.number().describe('Longitude'),
+    year: z.number().int().min(2006).optional().describe('Season year (default latest)')
+  },
+  async ({ lat, lon, year }) => stormCall('season', { lat, lon, year }, 'smoke-days')
+);
+
+server.tool(
+  'smoke_days_grid',
+  'Prairie Smoke-Day Index: medium+/heavy/any smoke-overhead days for every 0.05° cell in a bounding box, for one season (with vs-normal) or the normal. Needs a Smoke Pro or Storm+Smoke key (DRIFTWEST_STORM_KEY); up to 2,500 cells per call.',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.5,-113.5,50.5,-112"'),
+    year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
+  },
+  async ({ bbox, year }) => stormCall('grid', { bbox, year }, 'smoke-days')
 );
 
 // ── Resources ──

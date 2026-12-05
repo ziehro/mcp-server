@@ -2,7 +2,7 @@
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
   "description": "Environmental data MCP server \u2014 43 tools: EMF sensors, Alberta storm-day (lightning) index, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.4.1",
+      "version": "1.5.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -22,7 +22,7 @@
         },
         {
           "name": "DRIFTWEST_STORM_KEY",
-          "description": "Prairie Storm-Day Index Pro key (sdi_pro_...) for season/grid tools. Point lookups work without it.",
+          "description": "Storm-Day / Smoke-Day Index Pro key (sdi_...) for season/grid tools. Point lookups work without it.",
           "required": false
         }
       ]
@@ -200,6 +200,18 @@
     {
       "name": "storm_days_grid",
       "description": "Storm days per 0.05\u00b0 cell in a bounding box"
+    },
+    {
+      "name": "smoke_days_point",
+      "description": "Alberta medium/heavy wildfire smoke-overhead days per season at a lat/lon, 2006+, vs normal"
+    },
+    {
+      "name": "smoke_days_season",
+      "description": "Every smoke-overhead day (with density) at a lat/lon in one season"
+    },
+    {
+      "name": "smoke_days_grid",
+      "description": "Smoke-overhead days per 0.05\u00b0 cell in a bounding box"
     }
   ]
 }
