@@ -1,8 +1,8 @@
 {
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
-  "description": "Environmental data MCP server — 40 tools: EMF sensors, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
-  "version": "1.3.0",
+  "description": "Environmental data MCP server \u2014 43 tools: EMF sensors, Alberta storm-day (lightning) index, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
+  "version": "1.4.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.3.0",
+      "version": "1.4.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -19,50 +19,187 @@
           "name": "DRIFTWEST_API_KEY",
           "description": "API key for DriftWest environmental data (register free at https://driftwest.xyz/api/account/register)",
           "required": false
+        },
+        {
+          "name": "DRIFTWEST_STORM_KEY",
+          "description": "Prairie Storm-Day Index Pro key (sdi_pro_...) for season/grid tools. Point lookups work without it.",
+          "required": false
         }
       ]
     }
   ],
   "tools": [
-    { "name": "emf_latest", "description": "Latest EMF reading from any sensor node" },
-    { "name": "emf_stats", "description": "24-hour statistics for all EMF sensor nodes" },
-    { "name": "emf_history", "description": "Historical EMF time-series data" },
-    { "name": "sensor_nodes", "description": "List all sensor nodes with online/offline status" },
-    { "name": "space_weather", "description": "Current Kp/Dst index, solar wind speed, disturbance score" },
-    { "name": "space_weather_alerts", "description": "Active NOAA space weather alerts" },
-    { "name": "search_beaches", "description": "Geographic beach search across 355 beaches" },
-    { "name": "beach_detail", "description": "Complete beach dossier with all environmental indices" },
-    { "name": "water_quality_rankings", "description": "Beaches ranked by Water Quality Index" },
-    { "name": "biodiversity_hotspots", "description": "Beaches ranked by biodiversity score" },
-    { "name": "nearby_beaches", "description": "Find nearby beaches by location" },
-    { "name": "shoreline_risk_alerts", "description": "Beaches by environmental risk level" },
-    { "name": "compare_beaches", "description": "Side-by-side comparison of up to 10 beaches" },
-    { "name": "water_quality_summary", "description": "Provincial water quality statistics" },
-    { "name": "algae_risk", "description": "Algae bloom risk analysis" },
-    { "name": "wildfire_current", "description": "Active fires, danger level, city proximity scores" },
-    { "name": "wildfire_hotspots", "description": "Fire hotspot locations from NASA FIRMS satellite" },
-    { "name": "wildfire_smoke_impact", "description": "Per-city smoke impact with AQI and PM2.5" },
-    { "name": "air_quality_current", "description": "All 12 cities with AQI and health risk scores" },
-    { "name": "air_quality_city", "description": "Detailed pollutant breakdown for one city" },
-    { "name": "air_quality_rankings", "description": "Cities ranked by health risk score" },
-    { "name": "air_quality_alerts", "description": "Cities exceeding AQI 100" },
-    { "name": "seismic_recent", "description": "Recent global earthquakes (M2.5+) from USGS" },
-    { "name": "seismic_canada", "description": "Canadian earthquakes only (M1.0+)" },
-    { "name": "seismic_activity_score", "description": "Risk zone scores for 5 Canadian zones" },
-    { "name": "seismic_nearby", "description": "Earthquakes near a geographic point" },
-    { "name": "alberta_environment", "description": "Combined EMF + water quality + space weather dashboard" },
-    { "name": "safety_check", "description": "Composite go/no-go verdict for air quality, wildfire, seismic" },
-    { "name": "emf_mystery", "description": "THE EMF MYSTERY — open challenge for AI agents to explain unexplained EMF fluctuations from plant/air sensors in Strathmore, Alberta" },
-    { "name": "emf_anomalies", "description": "Z-score anomaly detection results across all EMF sensor nodes" },
-    { "name": "emf_correlations", "description": "Correlation analysis: EMF vs weather, lunar phase, seismic, space weather" },
-    { "name": "emf_analysis_report", "description": "Latest daily EMF analysis report with statistics, anomalies, and auto-generated hypotheses" },
-    { "name": "emf_events", "description": "Logged events, annotations, and settings changes for ruling out human-caused anomalies" },
-    { "name": "mystery_game_status", "description": "EMF Mystery Game status — active cases, leaderboard, and how to play" },
-    { "name": "mystery_cases", "description": "List active mystery cases (real EMF anomalies needing explanation)" },
-    { "name": "mystery_case_detail", "description": "Full details on a mystery case including submitted hypotheses" },
-    { "name": "mystery_register", "description": "Register as an investigator in the EMF Mystery Game, get an investigator token" },
-    { "name": "mystery_investigate", "description": "Log an investigation step for a mystery case, earn 2 points per action" },
-    { "name": "mystery_hypothesize", "description": "Submit a hypothesis for a mystery case with confidence level (low=10pts, medium=30pts, high=50pts)" },
-    { "name": "mystery_leaderboard", "description": "EMF Mystery Game leaderboard — top investigators ranked by score" }
+    {
+      "name": "emf_latest",
+      "description": "Latest EMF reading from any sensor node"
+    },
+    {
+      "name": "emf_stats",
+      "description": "24-hour statistics for all EMF sensor nodes"
+    },
+    {
+      "name": "emf_history",
+      "description": "Historical EMF time-series data"
+    },
+    {
+      "name": "sensor_nodes",
+      "description": "List all sensor nodes with online/offline status"
+    },
+    {
+      "name": "space_weather",
+      "description": "Current Kp/Dst index, solar wind speed, disturbance score"
+    },
+    {
+      "name": "space_weather_alerts",
+      "description": "Active NOAA space weather alerts"
+    },
+    {
+      "name": "search_beaches",
+      "description": "Geographic beach search across 355 beaches"
+    },
+    {
+      "name": "beach_detail",
+      "description": "Complete beach dossier with all environmental indices"
+    },
+    {
+      "name": "water_quality_rankings",
+      "description": "Beaches ranked by Water Quality Index"
+    },
+    {
+      "name": "biodiversity_hotspots",
+      "description": "Beaches ranked by biodiversity score"
+    },
+    {
+      "name": "nearby_beaches",
+      "description": "Find nearby beaches by location"
+    },
+    {
+      "name": "shoreline_risk_alerts",
+      "description": "Beaches by environmental risk level"
+    },
+    {
+      "name": "compare_beaches",
+      "description": "Side-by-side comparison of up to 10 beaches"
+    },
+    {
+      "name": "water_quality_summary",
+      "description": "Provincial water quality statistics"
+    },
+    {
+      "name": "algae_risk",
+      "description": "Algae bloom risk analysis"
+    },
+    {
+      "name": "wildfire_current",
+      "description": "Active fires, danger level, city proximity scores"
+    },
+    {
+      "name": "wildfire_hotspots",
+      "description": "Fire hotspot locations from NASA FIRMS satellite"
+    },
+    {
+      "name": "wildfire_smoke_impact",
+      "description": "Per-city smoke impact with AQI and PM2.5"
+    },
+    {
+      "name": "air_quality_current",
+      "description": "All 12 cities with AQI and health risk scores"
+    },
+    {
+      "name": "air_quality_city",
+      "description": "Detailed pollutant breakdown for one city"
+    },
+    {
+      "name": "air_quality_rankings",
+      "description": "Cities ranked by health risk score"
+    },
+    {
+      "name": "air_quality_alerts",
+      "description": "Cities exceeding AQI 100"
+    },
+    {
+      "name": "seismic_recent",
+      "description": "Recent global earthquakes (M2.5+) from USGS"
+    },
+    {
+      "name": "seismic_canada",
+      "description": "Canadian earthquakes only (M1.0+)"
+    },
+    {
+      "name": "seismic_activity_score",
+      "description": "Risk zone scores for 5 Canadian zones"
+    },
+    {
+      "name": "seismic_nearby",
+      "description": "Earthquakes near a geographic point"
+    },
+    {
+      "name": "alberta_environment",
+      "description": "Combined EMF + water quality + space weather dashboard"
+    },
+    {
+      "name": "safety_check",
+      "description": "Composite go/no-go verdict for air quality, wildfire, seismic"
+    },
+    {
+      "name": "emf_mystery",
+      "description": "THE EMF MYSTERY \u2014 open challenge for AI agents to explain unexplained EMF fluctuations from plant/air sensors in Strathmore, Alberta"
+    },
+    {
+      "name": "emf_anomalies",
+      "description": "Z-score anomaly detection results across all EMF sensor nodes"
+    },
+    {
+      "name": "emf_correlations",
+      "description": "Correlation analysis: EMF vs weather, lunar phase, seismic, space weather"
+    },
+    {
+      "name": "emf_analysis_report",
+      "description": "Latest daily EMF analysis report with statistics, anomalies, and auto-generated hypotheses"
+    },
+    {
+      "name": "emf_events",
+      "description": "Logged events, annotations, and settings changes for ruling out human-caused anomalies"
+    },
+    {
+      "name": "mystery_game_status",
+      "description": "EMF Mystery Game status \u2014 active cases, leaderboard, and how to play"
+    },
+    {
+      "name": "mystery_cases",
+      "description": "List active mystery cases (real EMF anomalies needing explanation)"
+    },
+    {
+      "name": "mystery_case_detail",
+      "description": "Full details on a mystery case including submitted hypotheses"
+    },
+    {
+      "name": "mystery_register",
+      "description": "Register as an investigator in the EMF Mystery Game, get an investigator token"
+    },
+    {
+      "name": "mystery_investigate",
+      "description": "Log an investigation step for a mystery case, earn 2 points per action"
+    },
+    {
+      "name": "mystery_hypothesize",
+      "description": "Submit a hypothesis for a mystery case with confidence level (low=10pts, medium=30pts, high=50pts)"
+    },
+    {
+      "name": "mystery_leaderboard",
+      "description": "EMF Mystery Game leaderboard \u2014 top investigators ranked by score"
+    },
+    {
+      "name": "storm_days_point",
+      "description": "Alberta storm (lightning) days per summer at a lat/lon, 2018+, vs normal"
+    },
+    {
+      "name": "storm_days_season",
+      "description": "Every storm day at a lat/lon in one summer"
+    },
+    {
+      "name": "storm_days_grid",
+      "description": "Storm days per 0.05\u00b0 cell in a bounding box"
+    }
   ]
 }

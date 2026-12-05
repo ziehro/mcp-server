@@ -656,6 +656,54 @@ server.tool(
   }
 );
 
+// ── Prairie Storm-Day Index (Alberta, GOES GLM 2018+) ──
+// Gated server-side by its own key (sdi_*), so these pass the local tier gate.
+const STORM_KEY = process.env.DRIFTWEST_STORM_KEY || '';
+async function stormCall(endpoint, params) {
+  const qs = new URLSearchParams(Object.entries(params).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, String(v)]));
+  const headers = STORM_KEY ? { 'X-API-Key': STORM_KEY } : {};
+  const res = await fetch(`${BASE_URL}/api/storm-days/${endpoint}?${qs}`, { headers });
+  const body = await res.text();
+  if (!res.ok) {
+    let msg = body; try { msg = JSON.parse(body).error; } catch {}
+    return { content: [{ type: 'text', text: `Storm-Day Index ${res.status}: ${msg}${res.status === 402 ? '\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/storm-days.html' : ''}` }], isError: res.status >= 500 };
+  }
+  return { content: [{ type: 'text', text: body }] };
+}
+
+server.tool(
+  'storm_days_point',
+  'Prairie Storm-Day Index: thunderstorm (lightning) days per summer at any Alberta lat/lon, 2018–present, from GOES GLM satellite data. Returns storm days and strong-storm days per year, the multi-year normal, each year vs normal and its rank, and this season-to-date vs normal-to-date. Season = May 15–Sep 15. Use for convective/lightning exposure of a farm, site, line corridor or property. Measures lightning activity, NOT hail. Free without a key (20 lookups/day).',
+  {
+    lat: z.number().describe('Latitude, 48.9 to 56.6'),
+    lon: z.number().describe('Longitude, -120.1 to -109.9'),
+    radius_km: z.number().min(0).max(25).optional().describe('Count a storm day if lightning fell within this many km (0 = the ~5 km grid cell itself, default)')
+  },
+  async ({ lat, lon, radius_km }) => stormCall('point', { lat, lon, radius_km })
+);
+
+server.tool(
+  'storm_days_season',
+  'Prairie Storm-Day Index: list every storm (lightning) day for one Alberta lat/lon in a given summer, with flash counts and data coverage per day. Needs a Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().describe('Latitude'),
+    lon: z.number().describe('Longitude'),
+    year: z.number().int().min(2018).optional().describe('Summer year (default latest)'),
+    radius_km: z.number().min(0).max(25).optional().describe('Radius in km (default 0 = grid cell)')
+  },
+  async ({ lat, lon, year, radius_km }) => stormCall('season', { lat, lon, year, radius_km })
+);
+
+server.tool(
+  'storm_days_grid',
+  'Prairie Storm-Day Index: storm days for every 0.05° cell in a bounding box, for one year (with vs-normal) or the long-term normal. Good for mapping or ranking areas. Needs a Pro key (DRIFTWEST_STORM_KEY); Pro allows up to 2,500 cells per call.',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "51,-114,52,-113"'),
+    year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
+  },
+  async ({ bbox, year }) => stormCall('grid', { bbox, year })
+);
+
 // ── Resources ──
 
 server.resource(
