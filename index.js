@@ -667,8 +667,9 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days' }[product] || 'Storm-Day Index';
-    return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${product}.html` : ''}` }], isError: res.status >= 500 };
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product;
+    return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
 }
@@ -778,6 +779,51 @@ server.tool(
     bbox: z.string().optional().describe('Optional lat0,lon0,lat1,lon1 filter')
   },
   async ({ days, bbox }) => stormCall('recent', { days, bbox }, 'dry-lightning')
+);
+
+// ── Field Greenness Anomaly (Alberta quarter sections, Sentinel-2 NDVI 2020+) — same key as Storm-Day ──
+server.tool(
+  'greenness_quarter',
+  'Field Greenness Anomaly: for one Alberta quarter section (legal land description like SE-4-24-24-W4, or a lat/lon inside it), the latest 5-day Sentinel-2 NDVI reading vs the same 5-day point in that quarter\'s own previous 5 seasons (% above/below normal, plain difference, look age), plus last season\'s June–August mean vs normal and its peak. Quarters in townships not yet computed are queued (usually ready next morning). Use for ag lending, input sales, farmland due diligence, adjusting, grain marketing. NOT a yield estimate: a different crop, late seeding or hay cutting also moves it. Free without a key (20 lookups/day).',
+  {
+    lld: z.string().optional().describe('Quarter legal land description, e.g. "SE-4-24-24-W4"'),
+    lat: z.number().optional().describe('Latitude (instead of lld)'),
+    lon: z.number().optional().describe('Longitude (instead of lld)')
+  },
+  async ({ lld, lat, lon }) => stormCall('quarter', { lld, lat, lon }, 'greenness')
+);
+
+server.tool(
+  'greenness_history',
+  'Field Greenness Anomaly: every 5-day reading (May–Sep) for one Alberta quarter section for a season or all seasons since 2020, each with NDVI, normal, % and difference, plus a per-season summary (June–August vs normal, peak NDVI and date, clear looks). looks=true adds every raw clear Sentinel-2 look. Needs a Field Greenness Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lld: z.string().optional().describe('Quarter LLD, e.g. "SE-4-24-24-W4"'),
+    lat: z.number().optional(), lon: z.number().optional(),
+    year: z.union([z.number().int(), z.literal('all')]).optional().describe('Season year or "all" (default latest)'),
+    looks: z.boolean().optional().describe('Include raw clear looks')
+  },
+  async ({ lld, lat, lon, year, looks }) => stormCall('history', { lld, lat, lon, year, looks: looks ? 1 : undefined }, 'greenness')
+);
+
+server.tool(
+  'greenness_township',
+  'Field Greenness Anomaly: every quarter in one Alberta township (TWP-RGE-W meridian) at one 5-day reading (default latest), with NDVI, normal and % vs normal, plus the township median series for that season. geometry=true adds quarter outlines. Needs a Field Greenness Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    twp: z.number().int().min(1).max(126), rge: z.number().int().min(1).max(30), m: z.number().int().min(4).max(6).describe('Meridian 4, 5 or 6'),
+    d: z.string().optional().describe('Pentad date YYYY-MM-DD (default latest)'),
+    geometry: z.boolean().optional()
+  },
+  async ({ twp, rge, m, d, geometry }) => stormCall('township', { twp, rge, m, d, geometry: geometry ? 1 : undefined }, 'greenness')
+);
+
+server.tool(
+  'greenness_recent',
+  'Field Greenness Anomaly: every covered Alberta quarter whose latest 5-day reading is at or below max_pct % of its own normal (default -10), worst first, optional bbox. "Who is struggling where." Needs a Field Greenness Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    max_pct: z.number().optional().describe('Threshold, default -10'),
+    bbox: z.string().optional().describe('lat0,lon0,lat1,lon1')
+  },
+  async ({ max_pct, bbox }) => stormCall('recent', { max_pct, bbox }, 'greenness')
 );
 
 // ── Resources ──
