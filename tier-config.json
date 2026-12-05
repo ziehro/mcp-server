@@ -19,7 +19,11 @@
         "storm_days_grid",
         "smoke_days_point",
         "smoke_days_season",
-        "smoke_days_grid"
+        "smoke_days_grid",
+        "dry_lightning_point",
+        "dry_lightning_season",
+        "dry_lightning_grid",
+        "dry_lightning_recent"
       ]
     },
     "pro": {

@@ -2,7 +2,7 @@
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
   "description": "Environmental data MCP server \u2014 43 tools: EMF sensors, Alberta storm-day (lightning) index, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.5.0",
+      "version": "1.6.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -22,7 +22,7 @@
         },
         {
           "name": "DRIFTWEST_STORM_KEY",
-          "description": "Storm-Day / Smoke-Day Index Pro key (sdi_...) for season/grid tools. Point lookups work without it.",
+          "description": "Storm-Day / Smoke-Day / Dry Lightning Pro key (sdi_...) for season/grid tools. Point lookups work without it.",
           "required": false
         }
       ]
@@ -212,6 +212,22 @@
     {
       "name": "smoke_days_grid",
       "description": "Smoke-overhead days per 0.05\u00b0 cell in a bounding box"
+    },
+    {
+      "name": "dry_lightning_point",
+      "description": "Alberta dry lightning days (lightning, <2.5 mm rain) per season at a lat/lon, 2018+, vs normal"
+    },
+    {
+      "name": "dry_lightning_season",
+      "description": "Every lightning day with its rain at a lat/lon in one season, flagged dry"
+    },
+    {
+      "name": "dry_lightning_grid",
+      "description": "Dry lightning days per 0.05\u00b0 cell in a bounding box"
+    },
+    {
+      "name": "dry_lightning_recent",
+      "description": "Every Alberta cell hit by dry lightning in the last 1-14 days"
     }
   ]
 }

@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = product === 'smoke-days' ? 'Smoke-Day Index' : 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days' }[product] || 'Storm-Day Index';
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${product}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -736,6 +736,48 @@ server.tool(
     year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
   },
   async ({ bbox, year }) => stormCall('grid', { bbox, year }, 'smoke-days')
+);
+
+// ── Dry Lightning Days (Alberta, GOES GLM + ERA5/ECCC rain, 2018+) — same key + grid as Storm-Day ──
+server.tool(
+  'dry_lightning_point',
+  'Dry Lightning Days: per ~5 km Alberta cell, days per season (May 15–Sep 15) with GOES GLM lightning but <2.5 mm rain that day and the day before (a wildfire-start setup), 2018–present. Returns dry days, strong dry days (10+ flashes), lightning days and dry share per year, the normal, each year vs normal and rank, and the latest dry lightning days at the cell. Rain from ERA5 reanalysis (history) and ECCC RDPA (recent). Use for wildfire exposure of a site, forestry block, county or insured property. A count of fire-start setups, NOT a fire-danger rating or ignition forecast. Free without a key (20 lookups/day).',
+  {
+    lat: z.number().describe('Latitude, 48.9 to 56.6'),
+    lon: z.number().describe('Longitude, -120.1 to -109.9')
+  },
+  async ({ lat, lon }) => stormCall('point', { lat, lon }, 'dry-lightning')
+);
+
+server.tool(
+  'dry_lightning_season',
+  'Dry Lightning Days: every lightning day for one Alberta lat/lon in a season with its flash count, rain that day and 48 h rain, flagged dry (<2.5 mm), plus days whose rain is not available yet. Needs a Storm + Dry Lightning Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().describe('Latitude'),
+    lon: z.number().describe('Longitude'),
+    year: z.number().int().min(2018).optional().describe('Season year (default latest)')
+  },
+  async ({ lat, lon, year }) => stormCall('season', { lat, lon, year }, 'dry-lightning')
+);
+
+server.tool(
+  'dry_lightning_grid',
+  'Dry Lightning Days: dry lightning days, strong dry days, lightning days and dry share for every 0.05° cell in a bounding box, for one season (with vs-normal) or the normal. Cells with no lightning are omitted. Needs a Storm + Dry Lightning Pro key (DRIFTWEST_STORM_KEY); up to 2,500 cells per call.',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "54.5,-116,55.5,-114"'),
+    year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
+  },
+  async ({ bbox, year }) => stormCall('grid', { bbox, year }, 'dry-lightning')
+);
+
+server.tool(
+  'dry_lightning_recent',
+  'Dry Lightning Days: where did dry lightning land lately? Every Alberta 0.05° cell with lightning and <2.5 mm 48 h rain in the last 1–14 data days (in season, updated each morning), with flashes and rain. Optional bbox. Use to plan holdover-fire patrols or detection flights. Needs a Storm + Dry Lightning Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    days: z.number().int().min(1).max(14).optional().describe('How many recent days (default 3)'),
+    bbox: z.string().optional().describe('Optional lat0,lon0,lat1,lon1 filter')
+  },
+  async ({ days, bbox }) => stormCall('recent', { days, bbox }, 'dry-lightning')
 );
 
 // ── Resources ──
