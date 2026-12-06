@@ -31,7 +31,11 @@
         "harvest_window_point",
         "harvest_window_season",
         "harvest_window_grid",
-        "harvest_window_recent"
+        "harvest_window_recent",
+        "sea_days_buoy",
+        "sea_days_month",
+        "sea_days_history",
+        "sea_days_recent"
       ]
     },
     "pro": {

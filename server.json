@@ -1,8 +1,8 @@
 {
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
-  "description": "DriftWest MCP server, 58 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window data feeds, plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
-  "version": "1.8.0",
+  "description": "DriftWest MCP server, 62 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
+  "version": "1.9.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -260,6 +260,22 @@
     {
       "name": "harvest_window_recent",
       "description": "Share of an area harvest-ready on each recent day"
+    },
+    {
+      "name": "sea_days_buoy",
+      "description": "Workable and storm-wave days per month at a BC coast ECCC buoy vs the 1993-2020 normal"
+    },
+    {
+      "name": "sea_days_month",
+      "description": "Every day of one month at a BC buoy with max wave, wind and workable flag"
+    },
+    {
+      "name": "sea_days_history",
+      "description": "Full monthly workable/storm-wave record for one BC buoy"
+    },
+    {
+      "name": "sea_days_recent",
+      "description": "Last 1-31 days at all 18 BC buoys"
     }
   ]
 }

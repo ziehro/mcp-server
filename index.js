@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -866,6 +866,54 @@ server.tool(
     bbox: z.string().optional().describe('Optional lat0,lon0,lat1,lon1 area')
   },
   async ({ days, bbox }) => stormCall('recent', { days, bbox }, 'harvest-window')
+);
+
+// ── BC Coast Workable Sea Days (18 ECCC moored buoys, 1987+) — same key as Storm-Day ──
+const SEA_ID = z.string().optional().describe('ECCC buoy id, e.g. "46146" Halibut Bank, "46206" La Perouse Bank, "46131" Sentry Shoal (list via sea_days_buoy without args → error lists ids)');
+server.tool(
+  'sea_days_buoy',
+  'BC Coast Workable Sea Days: for one ECCC moored buoy on the BC coast (by id, or nearest to a lat/lon), workable days per month (waves <1.5 m and wind <20 kt in every hourly reading that day) and storm-wave days (waves 4 m+), with the 1993–2020 monthly normals, the last 13 months vs normal and this month to date. Use for marine construction weather-delay claims and bid schedules, tug/barge crossing planning, aquaculture boat access, marine insurance. Past buoy conditions only, not a forecast or a go/no-go call. Free without a key (20 lookups/day).',
+  {
+    id: SEA_ID,
+    lat: z.number().optional().describe('Latitude (instead of id → nearest buoy)'),
+    lon: z.number().optional().describe('Longitude (with lat)')
+  },
+  async ({ id, lat, lon }) => stormCall('buoy', { id, lat, lon }, 'sea-days')
+);
+
+server.tool(
+  'sea_days_month',
+  'BC Coast Workable Sea Days: every day of one month at one BC buoy with max/mean significant wave height, max wind (kt), workable and storm-wave flags and data source, plus month totals vs normal and the longest workable run. Needs a Workable Sea Days Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    id: SEA_ID,
+    lat: z.number().optional().describe('Latitude (instead of id)'),
+    lon: z.number().optional().describe('Longitude'),
+    ym: z.string().optional().describe('Month YYYY-MM (default latest)')
+  },
+  async ({ id, lat, lon, ym }) => stormCall('month', { id, lat, lon, ym }, 'sea-days')
+);
+
+server.tool(
+  'sea_days_history',
+  'BC Coast Workable Sea Days: full monthly record for one BC buoy (late 1980s to now): workable and storm-wave days, days with data, vs normal; optionally one calendar month across years (e.g. every December). Needs a Workable Sea Days Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    id: SEA_ID,
+    lat: z.number().optional().describe('Latitude (instead of id)'),
+    lon: z.number().optional().describe('Longitude'),
+    from: z.number().int().optional().describe('First year'),
+    to: z.number().int().optional().describe('Last year'),
+    month: z.number().int().min(1).max(12).optional().describe('Only this calendar month')
+  },
+  async ({ id, lat, lon, from, to, month }) => stormCall('history', { id, lat, lon, from, to, month }, 'sea-days')
+);
+
+server.tool(
+  'sea_days_recent',
+  'BC Coast Workable Sea Days: the last 1–31 days at all 18 BC buoys, each day with max wave height, max wind, workable and storm-wave flags. "Where could boats work this week." Needs a Workable Sea Days Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    days: z.number().int().min(1).max(31).optional().describe('How many recent days (default 7)')
+  },
+  async ({ days }) => stormCall('recent', { days }, 'sea-days')
 );
 
 // ── Resources ──
