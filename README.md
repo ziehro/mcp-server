@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest environmental data. Gives AI agents (Claude Desktop, Cursor, Windsurf, etc.) direct access to 28 tools across 6 environmental domains.
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **54 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness) plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -19,7 +19,8 @@ Add to `~/.claude/claude_desktop_config.json`:
       "command": "npx",
       "args": ["@driftwest/mcp-server"],
       "env": {
-        "DRIFTWEST_API_KEY": "dw_your_key_here"
+        "DRIFTWEST_API_KEY": "dw_your_key_here",
+        "DRIFTWEST_STORM_KEY": "sdi_your_pro_key (optional)"
       }
     }
   }
@@ -37,7 +38,8 @@ Add to `.mcp.json` in your project or `~/.claude.json`:
       "command": "npx",
       "args": ["@driftwest/mcp-server"],
       "env": {
-        "DRIFTWEST_API_KEY": "dw_your_key_here"
+        "DRIFTWEST_API_KEY": "dw_your_key_here",
+        "DRIFTWEST_STORM_KEY": "sdi_your_pro_key (optional)"
       }
     }
   }
@@ -74,7 +76,50 @@ curl -X POST https://driftwest.xyz/api/account/checkout \
 
 Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
-## Available Tools (28)
+## Alberta Data Feeds (13 tools)
+
+Daily-updated history for every ~5 km cell (or quarter section) in Alberta, built from public satellite and weather data. **Point lookups are free** (no key, 20/day). Season history and area grids need a Pro key in `DRIFTWEST_STORM_KEY`, from the Subscribe button on each feed's page.
+
+| Feed | What it measures | History | Pro plan |
+|------|------------------|---------|----------|
+| [Prairie Storm-Day Index](https://driftwest.xyz/storm-days.html) | Thunderstorm (lightning) days per summer vs normal, from GOES GLM | 2018– | $29/mo |
+| [Prairie Smoke-Day Index](https://driftwest.xyz/smoke-days.html) | Days with medium/heavy wildfire smoke **overhead** (not air quality), from NOAA HMS | 2006– | $29/mo, or $39/mo with Storm |
+| [Dry Lightning Days](https://driftwest.xyz/dry-lightning.html) | Lightning days with <2.5 mm rain over 48 h: the wildfire-start setup | 2018– | $49/mo (with Storm) |
+| [Field Greenness Anomaly](https://driftwest.xyz/field-greenness.html) | Sentinel-2 NDVI per quarter section vs its own 5-season normal, every 5 days | 2020– | $99/mo |
+
+### Storm-Day Index
+| Tool | Description |
+|------|-------------|
+| `storm_days_point` | Storm days and strong-storm days per summer at a lat/lon, vs normal (free) |
+| `storm_days_season` | Every storm day in one summer with flash counts (Pro) |
+| `storm_days_grid` | Storm days for every cell in a bounding box, up to 2,500 cells (Pro) |
+
+### Smoke-Day Index
+| Tool | Description |
+|------|-------------|
+| `smoke_days_point` | Smoke-overhead days per fire season at a lat/lon, vs normal (free) |
+| `smoke_days_season` | Every smoke day in one season with light/medium/heavy density (Pro) |
+| `smoke_days_grid` | Smoke days for every cell in a bounding box (Pro) |
+
+### Dry Lightning Days
+| Tool | Description |
+|------|-------------|
+| `dry_lightning_point` | Dry lightning days per season at a lat/lon, vs normal (free) |
+| `dry_lightning_season` | Every lightning day in a season with rain that day and over 48 h (Pro) |
+| `dry_lightning_grid` | Dry lightning days and dry share for every cell in a bounding box (Pro) |
+| `dry_lightning_recent` | Where dry lightning landed in the last 1–14 days (Pro) |
+
+### Field Greenness Anomaly
+| Tool | Description |
+|------|-------------|
+| `greenness_quarter` | Latest NDVI for a quarter section (e.g. `SE-4-24-24-W4`) vs its normal (free) |
+| `greenness_history` | Every 5-day reading for a quarter, one season or all since 2020 (Pro) |
+| `greenness_township` | Every quarter in a township at one reading (Pro) |
+| `greenness_recent` | Quarters running furthest below their own normal, worst first (Pro) |
+
+Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
+
+## Environmental Tools (41)
 
 ### EMF & Space Weather
 | Tool | Description |
@@ -139,6 +184,7 @@ Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
 ## Data Sources
 
+- **Alberta feeds**: NOAA GOES GLM lightning, NOAA HMS smoke analysis, ERA5 reanalysis + ECCC RDPA precipitation, ESA Copernicus Sentinel-2
 - **EMF Sensors**: 3 ESP32 EMF nodes + 1 house monitor + 2 GOES satellite feeds in Alberta (sub-minute resolution)
 - **Space Weather**: NOAA GOES satellites, Kp/Dst indices
 - **Coastal**: 355 beaches across BC, Alberta, Oregon (Sentinel-2, Landsat 8/9)
@@ -150,6 +196,7 @@ Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
 - API Docs: https://driftwest.xyz/llms.txt
 - OpenAPI Spec: https://driftwest.xyz/.well-known/openapi.json
+- Data feeds: https://driftwest.xyz/pages.html
 - Homepage: https://driftwest.xyz
 
 ## License
