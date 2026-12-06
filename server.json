@@ -1,8 +1,8 @@
 {
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
-  "description": "DriftWest MCP server, 62 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
-  "version": "1.9.0",
+  "description": "DriftWest MCP server, 66 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys) and whale strike-risk grid (DFO PRISMM), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
+  "version": "1.10.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.9.0",
+      "version": "1.10.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -276,6 +276,22 @@
     {
       "name": "sea_days_recent",
       "description": "Last 1-31 days at all 18 BC buoys"
+    },
+    {
+      "name": "whale_risk_point",
+      "description": "Modelled large-whale and humpback density per 100 km2 for a BC coast 5 km cell vs the coast median, plus 2026 SRKW zones"
+    },
+    {
+      "name": "whale_risk_cell",
+      "description": "Full whale cell card: four species with CV, season curves, clean sightings, zones, nearest buoy"
+    },
+    {
+      "name": "whale_risk_grid",
+      "description": "Whale density and zones for every 5 km cell in a bounding box"
+    },
+    {
+      "name": "whale_risk_sightings",
+      "description": "CC0/CC BY GBIF cetacean sightings near a point or in a bbox"
     }
   ]
 }

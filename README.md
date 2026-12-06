@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **62 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **66 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days and whale strike-risk grid, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -76,9 +76,9 @@ curl -X POST https://driftwest.xyz/api/account/checkout \
 
 Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
-## Data Feeds (21 tools)
+## Data Feeds (25 tools)
 
-Daily-updated history for every ~5 km cell (or quarter section) in Alberta, and for 18 ECCC buoys on the BC coast, built from public satellite, weather and buoy data. **Point lookups are free** (no key, 20/day). Season history and area grids need a Pro key in `DRIFTWEST_STORM_KEY`, from the Subscribe button on each feed's page.
+Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 18 ECCC buoys and every 5 km cell on the BC coast, built from public satellite, weather and buoy data. **Point lookups are free** (no key, 20/day). Season history and area grids need a Pro key in `DRIFTWEST_STORM_KEY`, from the Subscribe button on each feed's page.
 
 | Feed | What it measures | History | Pro plan |
 |------|------------------|---------|----------|
@@ -88,6 +88,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, and 
 | [Field Greenness Anomaly](https://driftwest.xyz/field-greenness.html) | Sentinel-2 NDVI per quarter section vs its own 5-season normal, every 5 days | 2020– | $99/mo |
 | [Harvest Weather Window](https://driftwest.xyz/harvest-window.html) | Harvest-ready days Aug 15–Oct 31 (rain-only weather window, not grain moisture) vs normal | 2018– | $29/mo, or $39/mo with Storm |
 | [BC Coast Workable Sea Days](https://driftwest.xyz/sea-days.html) | Workable days (waves <1.5 m, wind <20 kt all day) and storm-wave days (4 m+) per month at 18 ECCC buoys vs the 1993–2020 normal | 1987– | $29/mo |
+| [BC Whale Strike-Risk Grid](https://driftwest.xyz/whale-risk.html) | Modelled humpback, fin, Dall's and harbour porpoise per 100 km² per 5 km cell (DFO PRISMM) × coast median, season curve, clean-licence sightings, 2026 SRKW zones | 2018 model + sightings 1990– | $49/mo |
 
 ### Storm-Day Index
 | Tool | Description |
@@ -134,6 +135,14 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, and 
 | `sea_days_month` | Every day of a month with max wave, max wind and flags (Pro) |
 | `sea_days_history` | Full monthly record for a buoy, or one month across years (Pro) |
 | `sea_days_recent` | Last 1–31 days at all 18 buoys (Pro) |
+
+### BC Whale Strike-Risk Grid
+| Tool | Description |
+|------|-------------|
+| `whale_risk_point` | Large-whale + humpback density and × median for a 5 km cell, 2026 SRKW zones, nearest buoy (free) |
+| `whale_risk_cell` | All four species with CV, season curves, nearby clean sightings, zones (Pro) |
+| `whale_risk_grid` | Every cell in a bbox: route corridors and EA study areas (Pro) |
+| `whale_risk_sightings` | CC0 / CC BY GBIF cetacean sightings near a point or in a bbox, with licence + rights holder (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

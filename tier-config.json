@@ -35,7 +35,11 @@
         "sea_days_buoy",
         "sea_days_month",
         "sea_days_history",
-        "sea_days_recent"
+        "sea_days_recent",
+        "whale_risk_point",
+        "whale_risk_cell",
+        "whale_risk_grid",
+        "whale_risk_sightings"
       ]
     },
     "pro": {

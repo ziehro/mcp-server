@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -914,6 +914,50 @@ server.tool(
     days: z.number().int().min(1).max(31).optional().describe('How many recent days (default 7)')
   },
   async ({ days }) => stormCall('recent', { days }, 'sea-days')
+);
+
+// ── BC Whale Strike-Risk Grid (driftwest.xyz/whale-risk.html) ──
+const WHALE_LOC = {
+  lat: z.number().optional().describe('Latitude on the BC coast, 46.7 to 54.9'),
+  lon: z.number().optional().describe('Longitude, -138.2 to -122.3'),
+  cell: z.string().optional().describe('Grid cell id "gx_gy" from an earlier result (instead of lat/lon)'),
+  date: z.string().optional().describe('YYYY-MM-DD to test which 2026 SRKW zones are in force (default today)')
+};
+server.tool(
+  'whale_risk_point',
+  'BC Whale Strike-Risk Grid: for the ~5 km cell at a BC coast lat/lon, modelled large-whale (humpback + fin) and humpback density per 100 km² from DFO PRISMM 2018 surveys, how many times the inshore coast median that is, coast percentile, the 2026 Southern Resident killer whale zones the cell sits in (1,000 m approach area, Saturna/Pender closures, Swiftsure/Nitinat 10-knot zones) and whether each is in force, and the nearest wave buoy. Flags DFO model seams. Use for ship route and speed planning, Marine Mammal Management Plans, strike-risk ESG reporting. Baseline model, not live whale positions. Free without a key (20 lookups/day).',
+  WHALE_LOC,
+  async ({ lat, lon, cell, date }) => stormCall('point', { lat, lon, cell, date }, 'whale-risk')
+);
+server.tool(
+  'whale_risk_cell',
+  'BC Whale Strike-Risk Grid full cell card: humpback, fin, Dall\'s and harbour porpoise density per 100 km², × inshore median, × region median, coast percentile and DFO CV; by-month season curves (humpback, fin, porpoises, killer whale) from clean-licence sightings; zones with rules and dates; clean-licence GBIF sightings within radius_km (latest 15 with licence + rights holder); nearest sea-days buoy. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  { ...WHALE_LOC, radius_km: z.number().min(0).max(50).optional().describe('Sightings radius around the cell centre, km (default 10)') },
+  async ({ lat, lon, cell, date, radius_km }) => stormCall('cell', { lat, lon, cell, date, radius_km }, 'whale-risk')
+);
+server.tool(
+  'whale_risk_grid',
+  'BC Whale Strike-Risk Grid: every 5 km cell in a bounding box (route corridor or EA study area, up to 2,500 cells) with large-whale density, × median, percentile, per-species [per_100km2, x_median, cv], zone ids with active flag and clean sighting counts. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "53.2,-129.6,53.7,-128.9" (Wright Sound / Douglas Channel)'),
+    date: z.string().optional().describe('YYYY-MM-DD for zone active flags (default today)')
+  },
+  async ({ bbox, date }) => stormCall('grid', { bbox, date }, 'whale-risk')
+);
+server.tool(
+  'whale_risk_sightings',
+  'BC Whale Strike-Risk Grid: clean-licence (CC0 / CC BY) cetacean sightings from GBIF near a point or in a bbox, by year, each with species, date, licence, rights holder and GBIF link. Happywhale and other non-commercial datasets excluded, so counts are a subset of all reports. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().optional().describe('Latitude (with lon + radius_km)'),
+    lon: z.number().optional().describe('Longitude'),
+    radius_km: z.number().min(1).max(100).optional().describe('Radius km (default 25)'),
+    bbox: z.string().optional().describe('Instead of lat/lon: lat0,lon0,lat1,lon1'),
+    species: z.enum(['humpback', 'fin', 'dalls', 'harbour', 'killer', 'grey', 'minke', 'blue', 'sperm', 'white_sided_dolphin', 'rissos_dolphin', 'other']).optional(),
+    from: z.string().optional().describe('From date YYYY-MM-DD'),
+    to: z.string().optional().describe('To date YYYY-MM-DD'),
+    limit: z.number().int().min(1).max(2000).optional().describe('Max records (default 500)')
+  },
+  async (a) => stormCall('sightings', a, 'whale-risk')
 );
 
 // ── Resources ──
