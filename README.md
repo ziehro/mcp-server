@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **66 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days and whale strike-risk grid, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **70 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid and marine heatwave days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -89,6 +89,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Harvest Weather Window](https://driftwest.xyz/harvest-window.html) | Harvest-ready days Aug 15–Oct 31 (rain-only weather window, not grain moisture) vs normal | 2018– | $29/mo, or $39/mo with Storm |
 | [BC Coast Workable Sea Days](https://driftwest.xyz/sea-days.html) | Workable days (waves <1.5 m, wind <20 kt all day) and storm-wave days (4 m+) per month at 18 ECCC buoys vs the 1993–2020 normal | 1987– | $29/mo |
 | [BC Whale Strike-Risk Grid](https://driftwest.xyz/whale-risk.html) | Modelled humpback, fin, Dall's and harbour porpoise per 100 km² per 5 km cell (DFO PRISMM) × coast median, season curve, clean-licence sightings, 2026 SRKW zones | 2018 model + sightings 1990– | $49/mo |
+| [BC Coast Marine Heatwave Days](https://driftwest.xyz/marine-heat.html) | Surface marine heatwave days (Hobday: 5+ days over the cell's own 90th percentile) and SST anomaly vs 2003–2025 per 5 km cell, daily, from NOAA Coral Reef Watch | 2003– | $29/mo, or $39/mo with Sea Days |
 
 ### Storm-Day Index
 | Tool | Description |
@@ -143,6 +144,14 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | `whale_risk_cell` | All four species with CV, season curves, nearby clean sightings, zones (Pro) |
 | `whale_risk_grid` | Every cell in a bbox: route corridors and EA study areas (Pro) |
 | `whale_risk_sightings` | CC0 / CC BY GBIF cetacean sightings near a point or in a bbox, with licence + rights holder (Pro) |
+
+### BC Coast Marine Heatwave Days
+| Tool | Description |
+|------|-------------|
+| `marine_heat_point` | Today's SST, anomaly, heatwave threshold + status, this year's heatwave days vs normal for a 5 km cell or named spot (free) |
+| `marine_heat_cell` | Every year since 2003, last 24 months, recent events (Pro) |
+| `marine_heat_history` | Monthly heatwave days + anomaly since 2003 with monthly normals (Pro) |
+| `marine_heat_grid` | Every cell in a bbox: today, a month or a year (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

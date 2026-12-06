@@ -1,8 +1,8 @@
 {
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
-  "description": "DriftWest MCP server, 66 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys) and whale strike-risk grid (DFO PRISMM), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
-  "version": "1.10.0",
+  "description": "DriftWest MCP server, 70 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), whale strike-risk grid (DFO PRISMM) and marine heatwave days (NOAA CRW SST), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
+  "version": "1.11.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.10.0",
+      "version": "1.11.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -292,6 +292,22 @@
     {
       "name": "whale_risk_sightings",
       "description": "CC0/CC BY GBIF cetacean sightings near a point or in a bbox"
+    },
+    {
+      "name": "marine_heat_point",
+      "description": "Today's SST, anomaly vs 2003-2025 normal, heatwave threshold and status, this year's marine heatwave days for a BC coast 5 km cell or named spot"
+    },
+    {
+      "name": "marine_heat_cell",
+      "description": "Full marine heatwave cell card: yearly heatwave days and anomalies since 2003, last 24 months, recent events"
+    },
+    {
+      "name": "marine_heat_history",
+      "description": "Monthly marine heatwave days and SST anomaly for a BC cell since 2003, with monthly normals"
+    },
+    {
+      "name": "marine_heat_grid",
+      "description": "Marine heatwave status, month or year totals for every 5 km cell in a bounding box"
     }
   ]
 }

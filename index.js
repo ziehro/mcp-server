@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -958,6 +958,42 @@ server.tool(
     limit: z.number().int().min(1).max(2000).optional().describe('Max records (default 500)')
   },
   async (a) => stormCall('sightings', a, 'whale-risk')
+);
+
+// ── BC Coast Marine Heatwave Days (driftwest.xyz/marine-heat.html) ──
+const HEAT_LOC = {
+  lat: z.number().optional().describe('Latitude on the BC coast, 48.0 to 55.05'),
+  lon: z.number().optional().describe('Longitude, -134.0 to -122.45'),
+  spot: z.enum(['baynes', 'okeover', 'desolation', 'haro', 'georgia', 'juandefuca', 'laperouse', 'barkley', 'clayoquot', 'nootka', 'quatsino', 'broughton', 'johnstone', 'qcsound', 'hecate', 'rupert', 'haidagwaii']).optional().describe('Named place instead of lat/lon (Baynes Sound, Okeover, Haro Strait, La Perouse Bank, Broughton Archipelago, ...)'),
+  cell: z.string().optional().describe('Grid cell id "row_col" from an earlier result')
+};
+server.tool(
+  'marine_heat_point',
+  'BC Coast Marine Heatwave Days: for the 5 km satellite ocean cell at a BC coast lat/lon (or a named spot like Baynes Sound, Haro Strait, La Perouse Bank), the latest daily sea surface temperature, its anomaly vs the cell\'s 2003–2025 normal, the 90th-percentile heatwave threshold, whether it is in a marine heatwave now (Hobday definition: 5+ days above threshold) and its category, the current hot streak, heatwave days this year vs the normal per year, and the nearest wave buoy. NOAA Coral Reef Watch CoralTemp SST, 2003+, updated daily. Use for shellfish lease, salmon farm, fishing-ground and EA heat-stress context. Surface (satellite skin) only, not farm water temperature or a mortality forecast. Free without a key (20 lookups/day).',
+  HEAT_LOC,
+  async ({ lat, lon, spot, cell }) => stormCall('point', { lat, lon, spot, cell }, 'marine-heat')
+);
+server.tool(
+  'marine_heat_cell',
+  'BC Coast Marine Heatwave Days full cell card: heatwave days, strong+ days, events, mean and max SST anomaly and worst category for every year since 2003, the last 24 months, the last 10 heatwave events with dates and peak anomaly, today\'s status and the normal heatwave days per year. Needs a Marine Heat Pro key (DRIFTWEST_STORM_KEY).',
+  HEAT_LOC,
+  async ({ lat, lon, spot, cell }) => stormCall('cell', { lat, lon, spot, cell }, 'marine-heat')
+);
+server.tool(
+  'marine_heat_history',
+  'BC Coast Marine Heatwave Days: monthly record for one cell since 2003 (heatwave days, strong days, mean SST, anomaly, max anomaly) plus the normal heatwave days for each calendar month. Optional from/to YYYY-MM. Needs a Marine Heat Pro key (DRIFTWEST_STORM_KEY).',
+  { ...HEAT_LOC, from: z.string().optional().describe('First month YYYY-MM (default 2003-01)'), to: z.string().optional().describe('Last month YYYY-MM') },
+  async ({ lat, lon, spot, cell, from, to }) => stormCall('history', { lat, lon, spot, cell, from, to }, 'marine-heat')
+);
+server.tool(
+  'marine_heat_grid',
+  'BC Coast Marine Heatwave Days: every 5 km ocean cell in a bounding box (up to 2,500 cells) for the latest day (heatwave flag, category, anomaly, SST), one month (month=YYYY-MM: heatwave days, strong days, anomaly) or one year (year=YYYY). Map a farm tenure area, a bay or a fishing ground. Needs a Marine Heat Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.3,-125.0,49.8,-124.4" (Baynes Sound / Lambert Channel)'),
+    month: z.string().optional().describe('YYYY-MM for a month grid'),
+    year: z.number().int().optional().describe('Year for a yearly grid')
+  },
+  async ({ bbox, month, year }) => stormCall('grid', { bbox, month, year }, 'marine-heat')
 );
 
 // ── Resources ──

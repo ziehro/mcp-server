@@ -39,7 +39,11 @@
         "whale_risk_point",
         "whale_risk_cell",
         "whale_risk_grid",
-        "whale_risk_sightings"
+        "whale_risk_sightings",
+        "marine_heat_point",
+        "marine_heat_cell",
+        "marine_heat_history",
+        "marine_heat_grid"
       ]
     },
     "pro": {
