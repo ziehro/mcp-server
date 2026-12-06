@@ -2,7 +2,7 @@
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
   "description": "Environmental data MCP server \u2014 43 tools: EMF sensors, Alberta storm-day (lightning) index, space weather, 355 beaches, wildfire monitoring, air quality, seismic activity across Western Canada and Pacific Northwest, plus EMF Mystery Game for AI agents.",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.7.1",
+      "version": "1.8.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -244,6 +244,22 @@
     {
       "name": "greenness_recent",
       "description": "Covered quarters running furthest below their own greenness normal"
+    },
+    {
+      "name": "harvest_window_point",
+      "description": "Harvest-ready days (Aug 15-Oct 31) at an Alberta lat/lon vs the 2018-2025 normal"
+    },
+    {
+      "name": "harvest_window_season",
+      "description": "Daily rain + harvest-ready flag for one Alberta cell and season"
+    },
+    {
+      "name": "harvest_window_grid",
+      "description": "Harvest-ready days per 0.05 deg cell in a bbox, season or normal"
+    },
+    {
+      "name": "harvest_window_recent",
+      "description": "Share of an area harvest-ready on each recent day"
     }
   ]
 }

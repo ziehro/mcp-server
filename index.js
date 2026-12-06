@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -824,6 +824,48 @@ server.tool(
     bbox: z.string().optional().describe('lat0,lon0,lat1,lon1')
   },
   async ({ max_pct, bbox }) => stormCall('recent', { max_pct, bbox }, 'greenness')
+);
+
+// ── Harvest Weather Window Index (Alberta, ERA5/ECCC rain, Aug 15–Oct 31, 2018+) — same key + grid as Storm-Day ──
+server.tool(
+  'harvest_window_point',
+  'Harvest Weather Window Index: harvest-ready days per ~5 km Alberta cell from Aug 15 to Oct 31 (rain <1 mm that day and <5 mm the day before), 2018–present. Returns ready days per season with late-Aug/Sep/Oct split, the 2018–2025 normal (with min/max), each year vs normal and rank, and the current season vs the normal over the same days. Rain from ERA5 reanalysis (history) and ECCC RDPA (live in season). Use for crop insurance quality-claim exposure, grain delivery planning, dryer/propane demand, custom harvest routing, farmland due diligence. A rain-only weather-window count, NOT grain moisture or a quality grade. Free without a key (20 lookups/day).',
+  {
+    lat: z.number().describe('Latitude, 48.9 to 56.6'),
+    lon: z.number().describe('Longitude, -120.1 to -109.9')
+  },
+  async ({ lat, lon }) => stormCall('point', { lat, lon }, 'harvest-window')
+);
+
+server.tool(
+  'harvest_window_season',
+  'Harvest Weather Window Index: every day Aug 15–Oct 31 for one Alberta lat/lon in a season with its rain (mm), harvest-ready flag and rain source, plus ready-day total, longest ready run and vs-normal. Needs a Harvest Window Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().describe('Latitude'),
+    lon: z.number().describe('Longitude'),
+    year: z.number().int().min(2018).optional().describe('Season year (default latest)')
+  },
+  async ({ lat, lon, year }) => stormCall('season', { lat, lon, year }, 'harvest-window')
+);
+
+server.tool(
+  'harvest_window_grid',
+  'Harvest Weather Window Index: harvest-ready days (season and late-Aug/Sep/Oct) for every 0.05° cell in a bounding box, for one season (with vs-normal over the same days) or the 2018–2025 normal. Needs a Harvest Window Pro key (DRIFTWEST_STORM_KEY); up to 2,500 cells per call.',
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "51.5,-114.5,52.5,-113"'),
+    year: z.union([z.number().int(), z.literal('normal')]).optional().describe('Year, or "normal" (default)')
+  },
+  async ({ bbox, year }) => stormCall('grid', { bbox, year }, 'harvest-window')
+);
+
+server.tool(
+  'harvest_window_recent',
+  'Harvest Weather Window Index: share of the Alberta box (and of an optional bbox) that was harvest-ready on each of the last 1–31 data days, with mean rain and source. "Could combines roll this week, and where." Needs a Harvest Window Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    days: z.number().int().min(1).max(31).optional().describe('How many recent days (default 7)'),
+    bbox: z.string().optional().describe('Optional lat0,lon0,lat1,lon1 area')
+  },
+  async ({ days, bbox }) => stormCall('recent', { days, bbox }, 'harvest-window')
 );
 
 // ── Resources ──

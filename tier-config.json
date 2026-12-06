@@ -27,7 +27,11 @@
         "greenness_quarter",
         "greenness_history",
         "greenness_township",
-        "greenness_recent"
+        "greenness_recent",
+        "harvest_window_point",
+        "harvest_window_season",
+        "harvest_window_grid",
+        "harvest_window_recent"
       ]
     },
     "pro": {
