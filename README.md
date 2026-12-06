@@ -86,7 +86,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, buil
 | [Prairie Smoke-Day Index](https://driftwest.xyz/smoke-days.html) | Days with medium/heavy wildfire smoke **overhead** (not air quality), from NOAA HMS | 2006– | $29/mo, or $39/mo with Storm |
 | [Dry Lightning Days](https://driftwest.xyz/dry-lightning.html) | Lightning days with <2.5 mm rain over 48 h: the wildfire-start setup | 2018– | $49/mo (with Storm) |
 | [Field Greenness Anomaly](https://driftwest.xyz/field-greenness.html) | Sentinel-2 NDVI per quarter section vs its own 5-season normal, every 5 days | 2020– | $99/mo |
-| Harvest Weather Window *(launching soon)* | Harvest-ready (dry) days Aug 15–Oct 31 vs normal | 2018– | — |
+| [Harvest Weather Window](https://driftwest.xyz/harvest-window.html) | Harvest-ready days Aug 15–Oct 31 (rain-only weather window, not grain moisture) vs normal | 2018– | $29/mo, or $39/mo with Storm |
 
 ### Storm-Day Index
 | Tool | Description |
@@ -118,7 +118,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, buil
 | `greenness_township` | Every quarter in a township at one reading (Pro) |
 | `greenness_recent` | Quarters running furthest below their own normal, worst first (Pro) |
 
-### Harvest Weather Window *(launching soon)*
+### Harvest Weather Window
 | Tool | Description |
 |------|-------------|
 | `harvest_window_point` | Harvest-ready days per season at a lat/lon, vs normal |
