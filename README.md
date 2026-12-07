@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **81 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days and the BC burn-scar hazard grid, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **89 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid and Western Canada snow-cover days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -92,6 +92,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [BC Coast Marine Heatwave Days](https://driftwest.xyz/marine-heat.html) | Surface marine heatwave days (Hobday: 5+ days over the cell's own 90th percentile) and SST anomaly vs 2003–2025 per 5 km cell, daily, from NOAA Coral Reef Watch | 2003– | $29/mo, or $39/mo with Sea Days |
 | [Alberta River Low-Flow Days](https://driftwest.xyz/river-lowflow.html) | Days each Alberta ECCC gauge ran below its own 10th percentile (and above its 90th) vs 1991–2020, monthly + yearly, plus today's % of median. HYDAT stitched to archived real-time | 1976– | $29/mo, or $39/mo with Harvest Window |
 | [BC Burn-Scar Hazard Grid](https://driftwest.xyz/burn-scar.html) | Per 5 km BC cell: % burned at moderate-high/high severity in the last 5 fire seasons (own Sentinel-2 dNBR, every BCWS fire ≥20 ha), vegetation recovery %, daily heavy-rain-on-burn-scar flag (ECCC RDPA). Screening only | 2017– | $49/mo |
+| [Western Canada Snow-Cover Days](https://driftwest.xyz/snow-days.html) | Per 4 km BC + Alberta land cell: snow on the ground today, streak, season-to-date and monthly snow-cover days vs the 2004/05–2024/25 normal, snow-free stretches (NOAA/USNIC IMS). Not snowfall or snowpack | 2004– | $29/mo |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -171,6 +172,14 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `burn_scar_fire` | One fire: mapped ha, severity split, recovery, every cell it covers (Pro) |
 | `burn_scar_corridor` | Screen a rail / road / pipeline / power-line path with a buffer (Pro) |
 | `burn_scar_grid` | Every burned cell in a bbox (≤2,500) (Pro) |
+| `snow_days_point` | Snow or bare today, streak, season-to-date snow-cover days vs normal for a BC/AB cell or named site (free) |
+| `snow_days_region` | Share of BC / Alberta snow-covered by day vs normal, every season to the same date (free) |
+| `snow_days_sites` | ~58 towns and ski hills: today's state and season to date vs normal (free) |
+| `snow_days_cell` | Every season since 2004: snow days, first/last snow, longest bare stretch; this season by month (Pro) |
+| `snow_days_history` | Monthly snow-cover days since 2004 vs normal (Pro) |
+| `snow_days_daily` | Daily snow/bare series with the normal chance per day, ≤400 days (Pro) |
+| `snow_days_stretches` | Snow-free stretches Nov–Mar with how unusual each was (Pro) |
+| `snow_days_grid` | Every cell in a bbox (≤2,500): today, a month or a season (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

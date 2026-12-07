@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1090,6 +1090,67 @@ server.tool(
     min_pct: z.number().min(0).max(100).optional().describe('Only cells with at least this % moderate-high+high')
   },
   async ({ bbox, min_pct }) => stormCall('grid', { bbox, min_pct }, 'burn-scar')
+);
+
+// ── Western Canada Snow-Cover Days (driftwest.xyz/snow-days.html) ──
+const SNOW_LOC = {
+  lat: z.number().optional().describe('Latitude in BC or Alberta, 48.0 to 60.2'),
+  lon: z.number().optional().describe('Longitude in BC or Alberta, -139.6 to -109.5'),
+  site: z.string().optional().describe('Named site id from snow_days_sites instead of lat/lon, e.g. calgary, medicine-hat, revelstoke, big-white, sun-peaks, lake-louise'),
+  cell: z.number().int().optional().describe('IMS 4 km cell id (integer from a previous answer) instead of lat/lon')
+};
+const SNOW_NOTE = ' Snow-COVER days from the NOAA/USNIC IMS 4 km yes/no snow map: not snowfall, depth or snowpack (SWE), and coarse in valleys and on the coast.';
+server.tool(
+  'snow_days_point',
+  'Western Canada Snow-Cover Days: for the 4 km land cell at a BC/Alberta lat/lon (or a named site), whether there is snow on the ground on the latest day, the current snow or bare streak and since when, the normal chance of snow on this date, and this season\'s snow-cover days so far (season = Aug 1 to Jul 31) vs the 2004/05–2024/25 normal to the same date. Daily since Feb 2004. Use for snow-removal bids and seasonal contracts, winter grazing vs hay, winter-wheat winterkill exposure, ski-hill openings and winter-road planning. Free without a key (20 lookups/day).' + SNOW_NOTE,
+  SNOW_LOC,
+  async ({ lat, lon, site, cell }) => stormCall('point', { lat, lon, site, cell }, 'snow-days')
+);
+server.tool(
+  'snow_days_region',
+  'Western Canada Snow-Cover Days: share of BC, Alberta or both provinces\' land snow-covered each day (last N days, up to 400) vs the normal share for the date, plus the mean snow-cover days per cell to the same date for every season since 2004/05 (and full-season totals). Shows how this season ranks, e.g. against the 2023/24 El Niño winter. Free without a key.' + SNOW_NOTE,
+  { region: z.enum(['all', 'BC', 'AB']).optional().describe('all (default), BC or AB'), days: z.number().int().min(1).max(400).optional().describe('Days of daily share (default 120)') },
+  async ({ region, days }) => stormCall('region', { region, days }, 'snow-days')
+);
+server.tool(
+  'snow_days_sites',
+  'Western Canada Snow-Cover Days: ~58 named BC and Alberta towns and ski hills (Calgary, Edmonton, Medicine Hat, Kamloops, Revelstoke, Prince George, Big White, Sun Peaks, Whistler, Lake Louise, ...) with today\'s snow/bare state, streak and season-to-date snow-cover days vs normal. Free without a key.' + SNOW_NOTE,
+  { kind: z.enum(['city', 'town', 'ski']).optional().describe('Only cities, towns or ski hills') },
+  async ({ kind }) => stormCall('sites', { kind }, 'snow-days')
+);
+server.tool(
+  'snow_days_cell',
+  'Western Canada Snow-Cover Days: full card for one 4 km cell: today\'s state, this season by month vs normal, the normal season total, and every season since 2004/05 with snow-cover days (full season and to the same date), first snow, last snow and the longest snow-free stretch between Nov 1 and Mar 31. Needs a Snow Pro key (DRIFTWEST_STORM_KEY).' + SNOW_NOTE,
+  SNOW_LOC,
+  async ({ lat, lon, site, cell }) => stormCall('cell', { lat, lon, site, cell }, 'snow-days')
+);
+server.tool(
+  'snow_days_history',
+  'Western Canada Snow-Cover Days: monthly snow-cover day counts for one cell since Feb 2004 (optional from/to YYYY-MM), each with the cell\'s normal days for that month, plus the normal by calendar month. Needs a Snow Pro key (DRIFTWEST_STORM_KEY).' + SNOW_NOTE,
+  { ...SNOW_LOC, from: z.string().optional().describe('First month YYYY-MM'), to: z.string().optional().describe('Last month YYYY-MM') },
+  async ({ lat, lon, site, cell, from, to }) => stormCall('history', { lat, lon, site, cell, from, to }, 'snow-days')
+);
+server.tool(
+  'snow_days_daily',
+  'Western Canada Snow-Cover Days: daily snow (1) / bare (0) series for one cell between two dates (max 400 days, default the last 60), each day with the normal chance of snow cover for that date. Needs a Snow Pro key (DRIFTWEST_STORM_KEY).' + SNOW_NOTE,
+  { ...SNOW_LOC, from: z.string().optional().describe('YYYY-MM-DD'), to: z.string().optional().describe('YYYY-MM-DD (default latest)') },
+  async ({ lat, lon, site, cell, from, to }) => stormCall('days', { lat, lon, site, cell, from, to }, 'snow-days')
+);
+server.tool(
+  'snow_days_stretches',
+  'Western Canada Snow-Cover Days: every snow-free (bare) stretch of at least N days between Nov 1 and Mar 31 of a season for one cell, with the normal chance of snow over those days (high = unusual), winter bare days vs normal, and whether the latest stretch is still going. Use for winter-grazing, winterkill and "no pushes" claims and alerts. Needs a Snow Pro key (DRIFTWEST_STORM_KEY).' + SNOW_NOTE,
+  { ...SNOW_LOC, season: z.number().int().optional().describe('Season by first year, e.g. 2023 = winter 2023/24 (default current)'), min: z.number().int().min(1).max(150).optional().describe('Minimum stretch length in days (default 3)') },
+  async ({ lat, lon, site, cell, season, min }) => stormCall('stretches', { lat, lon, site, cell, season, min }, 'snow-days')
+);
+server.tool(
+  'snow_days_grid',
+  'Western Canada Snow-Cover Days: every 4 km land cell in a bounding box (up to 2,500 cells): today (snow 0/1, season-to-date days, normal to date, streak, normal chance today), one month (month=YYYY-MM: snow days vs normal) or one season (season=YYYY: days to the same date vs normal, and the full-season total). Needs a Snow Pro key (DRIFTWEST_STORM_KEY).' + SNOW_NOTE,
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "50.8,-114.3,51.3,-113.8" (Calgary)'),
+    month: z.string().optional().describe('YYYY-MM for one month'),
+    season: z.number().int().optional().describe('Season by first year, e.g. 2023 for 2023/24')
+  },
+  async ({ bbox, month, season }) => stormCall('grid', { bbox, month, season }, 'snow-days')
 );
 
 // ── Resources ──

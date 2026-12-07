@@ -1,7 +1,7 @@
 {
   "name": "@driftwest/mcp-server",
-  "version": "1.13.1",
-  "description": "MCP server for DriftWest environmental data, 81 tools. Paid-grade feeds: Alberta storm-day, smoke-day, dry lightning, field greenness, harvest window and river low-flow days; BC coast workable sea days, whale strike-risk grid, marine heatwave days and burn-scar hazard grid. Plus space weather, 355 beaches, wildfire, air quality, seismic and the EMF Mystery Game. Free tier.",
+  "version": "1.14.0",
+  "description": "MCP server for DriftWest environmental data, 89 tools. Paid-grade feeds: Alberta storm-day, smoke-day, dry lightning, field greenness, harvest window and river low-flow days; BC coast workable sea days, whale strike-risk grid, marine heatwave days and burn-scar hazard grid; BC + Alberta snow-cover days. Plus space weather, 355 beaches, wildfire, air quality, seismic and the EMF Mystery Game. Free tier.",
   "main": "index.js",
   "bin": {
     "driftwest-mcp": "./index.js"
@@ -47,6 +47,8 @@
     "river-flow",
     "drought",
     "burn-scar",
+    "snow-cover",
+    "snow-days",
     "british-columbia",
     "canada"
   ],

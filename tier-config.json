@@ -54,7 +54,15 @@
         "burn_scar_cell",
         "burn_scar_fire",
         "burn_scar_corridor",
-        "burn_scar_grid"
+        "burn_scar_grid",
+        "snow_days_point",
+        "snow_days_region",
+        "snow_days_sites",
+        "snow_days_cell",
+        "snow_days_history",
+        "snow_days_daily",
+        "snow_days_stretches",
+        "snow_days_grid"
       ]
     },
     "pro": {
