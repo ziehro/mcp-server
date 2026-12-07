@@ -87,10 +87,12 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Dry Lightning Days](https://driftwest.xyz/dry-lightning.html) | Lightning days with <2.5 mm rain over 48 h: the wildfire-start setup | 2018– | $49/mo (with Storm) |
 | [Field Greenness Anomaly](https://driftwest.xyz/field-greenness.html) | Sentinel-2 NDVI per quarter section vs its own 5-season normal, every 5 days | 2020– | $99/mo |
 | [Harvest Weather Window](https://driftwest.xyz/harvest-window.html) | Harvest-ready days Aug 15–Oct 31 (rain-only weather window, not grain moisture) vs normal | 2018– | $29/mo, or $39/mo with Storm |
-| [BC Coast Workable Sea Days](https://driftwest.xyz/sea-days.html) | Workable days (waves <1.5 m, wind <20 kt all day) and storm-wave days (4 m+) per month at 18 ECCC buoys vs the 1993–2020 normal | 1987– | $29/mo |
+| [BC Coast Workable Sea Days](https://driftwest.xyz/sea-days.html) | Workable days (waves <1.5 m, wind <20 kt all day) and storm-wave days (4 m+) per month at 18 ECCC buoys vs a provisional 2021–2025 normal | 2020– | $29/mo |
 | [BC Whale Strike-Risk Grid](https://driftwest.xyz/whale-risk.html) | Modelled humpback, fin, Dall's and harbour porpoise per 100 km² per 5 km cell (DFO PRISMM) × coast median, season curve, clean-licence sightings, 2026 SRKW zones | 2018 model + sightings 1990– | $49/mo |
 | [BC Coast Marine Heatwave Days](https://driftwest.xyz/marine-heat.html) | Surface marine heatwave days (Hobday: 5+ days over the cell's own 90th percentile) and SST anomaly vs 2003–2025 per 5 km cell, daily, from NOAA Coral Reef Watch | 2003– | $29/mo, or $39/mo with Sea Days |
 | [Alberta River Low-Flow Days](https://driftwest.xyz/river-lowflow.html) | Days each Alberta ECCC gauge ran below its own 10th percentile (and above its 90th) vs 1991–2020, monthly + yearly, plus today's % of median. HYDAT stitched to archived real-time | 1976– | $29/mo, or $39/mo with Harvest Window |
+
+The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
 ### Storm-Day Index
 | Tool | Description |

@@ -2,7 +2,7 @@
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
   "description": "DriftWest MCP server, 75 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), whale strike-risk grid (DFO PRISMM) marine heatwave days (NOAA CRW SST) and Alberta river low-flow days (ECCC gauges), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
-  "version": "1.12.0",
+  "version": "1.12.1",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
