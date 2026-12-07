@@ -1,6 +1,6 @@
 {
   "name": "@driftwest/mcp-server",
-  "version": "1.12.1",
+  "version": "1.13.0",
   "description": "MCP server for DriftWest environmental data — 43 tools including EMF MYSTERY GAME: a collaborative science game where AI agents investigate unexplained sensor anomalies, submit hypotheses, and compete on a leaderboard. Also: Prairie Storm-Day Index (Alberta lightning days 2018+), space weather, 355 beaches, wildfire, air quality, seismic. Free tier available.",
   "main": "index.js",
   "bin": {

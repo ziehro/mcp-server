@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1035,6 +1035,61 @@ server.tool(
   'Alberta River Low-Flow Days: daily flow class (low / normal / high) and % of median for one gauge, up to the last 3 years (HYDAT then real-time, flagged). No raw discharge. Needs a River Low-Flow Pro key (DRIFTWEST_STORM_KEY).',
   { ...RIVER_LOC, days: z.number().int().min(1).max(1100).optional().describe('Days back (default 90)') },
   async ({ id, lat, lon, days }) => stormCall('recent', { id, lat, lon, days }, 'river-lowflow')
+);
+
+// ── BC Burn-Scar Hazard Grid (driftwest.xyz/burn-scar.html) ──
+const BURN_LOC = {
+  lat: z.number().optional().describe('Latitude in BC, 48.0 to 60.0'),
+  lon: z.number().optional().describe('Longitude in BC, -139.5 to -114.0'),
+  cell: z.number().int().optional().describe('Cell id (row*520+col on the 0.05° BC grid) instead of lat/lon')
+};
+const BURN_NOTE = ' Screening only: dNBR burn severity is not a debris-flow, landslide or flood probability or a hazard assessment.';
+server.tool(
+  'burn_scar_point',
+  'BC Burn-Scar Hazard Grid: for the 0.05° cell (~5 x 4 km) at a BC lat/lon, the screening class (none / low / moderate ≥5% / high ≥20% / very high ≥40%), % of the cell burned at moderate-high or high severity in the last 5 fire seasons (our own Sentinel-2 dNBR for every BC Wildfire Service fire ≥20 ha since 2017), % high, % inside a perimeter, number of fires, latest fire year, and the latest daily heavy-rain-on-burn-scar flag (ECCC RDPA 24 h). Use for rail, highway, pipeline and power-line corridors, water intakes, insurance and post-wildfire desk studies. Free without a key (20 lookups/day).' + BURN_NOTE,
+  BURN_LOC,
+  async ({ lat, lon, cell }) => stormCall('point', { lat, lon, cell }, 'burn-scar')
+);
+server.tool(
+  'burn_scar_now',
+  'BC Burn-Scar Hazard Grid: heavy rain on burn scars for the latest day: how many burned cells got ≥25 mm in 24 h (or ≥40 mm in 48 h, level 1) or ≥50 mm (level 2) from ECCC RDPA, the top 10 flagged cells with rain and severity, and flag counts for the last 14 days. Free without a key.' + BURN_NOTE,
+  {},
+  async () => stormCall('now', {}, 'burn-scar')
+);
+server.tool(
+  'burn_scar_cell',
+  'BC Burn-Scar Hazard Grid: full detail for one cell: every fire since 2017 that touched it, with the in-cell severity split (unburned / low / moderate-low / moderate-high / high), in-cell vegetation recovery % since the fire, cell recovery and "unrecovered" share, daily RDPA rain (up to 400 days, archive from 2026-11-07) and every rain-flag day. Needs a Burn-Scar Pro key (DRIFTWEST_STORM_KEY).' + BURN_NOTE,
+  { ...BURN_LOC, days: z.number().int().min(1).max(400).optional().describe('Days of rain history (default 30)') },
+  async ({ lat, lon, cell, days }) => stormCall('cell', { lat, lon, cell, days }, 'burn-scar')
+);
+server.tool(
+  'burn_scar_fire',
+  'BC Burn-Scar Hazard Grid: one BC wildfire by fire number (e.g. 2026-V10755, or V10755 with year) or by a lat/lon inside it: BCWS hectares vs mapped hectares, median dNBR, severity split, % moderate-high+high, recovery %, the Sentinel-2 windows and scene counts used, and every 0.05° cell it covers ranked by % moderate-high+high. Needs a Burn-Scar Pro key (DRIFTWEST_STORM_KEY).' + BURN_NOTE,
+  {
+    fire: z.string().optional().describe('Fire id like 2026-V10755 or fire number like V10755'),
+    year: z.number().int().optional().describe('Fire year when giving a bare fire number'),
+    lat: z.number().optional().describe('Or a latitude inside the fire'),
+    lon: z.number().optional().describe('Longitude inside the fire')
+  },
+  async ({ fire, year, lat, lon }) => stormCall('fire', { fire, year, lat, lon }, 'burn-scar')
+);
+server.tool(
+  'burn_scar_corridor',
+  'BC Burn-Scar Hazard Grid: screen a linear asset (rail line, highway, pipeline, power line, creek) given as a path of lat,lon points with a buffer: cells touched, how many are moderate / high / very high, the 25 worst cells with recovery and today\'s rain flag, fires involved, and every day rain flags hit the corridor. Needs a Burn-Scar Pro key (DRIFTWEST_STORM_KEY).' + BURN_NOTE,
+  {
+    path: z.string().describe('"lat,lon;lat,lon;..." 2–500 points, e.g. "49.38,-121.44;50.23,-121.58;50.67,-120.33" (Hope–Lytton–Kamloops)'),
+    buffer_km: z.number().min(0.5).max(10).optional().describe('Buffer either side in km (default 2)')
+  },
+  async ({ path, buffer_km }) => stormCall('corridor', { path, buffer_km }, 'burn-scar')
+);
+server.tool(
+  'burn_scar_grid',
+  'BC Burn-Scar Hazard Grid: every burned cell in a bounding box (up to 2,500 cells) with screening class, % moderate-high+high, % high, recovery, unrecovered share, fires and today\'s rain flag. Optional min_pct filter. Needs a Burn-Scar Pro key (DRIFTWEST_STORM_KEY).' + BURN_NOTE,
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.8,-121.7,50.3,-121.0" (Fraser Canyon)'),
+    min_pct: z.number().min(0).max(100).optional().describe('Only cells with at least this % moderate-high+high')
+  },
+  async ({ bbox, min_pct }) => stormCall('grid', { bbox, min_pct }, 'burn-scar')
 );
 
 // ── Resources ──

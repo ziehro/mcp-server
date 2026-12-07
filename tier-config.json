@@ -48,7 +48,13 @@
         "river_lowflow_now",
         "river_lowflow_history",
         "river_lowflow_year",
-        "river_lowflow_recent"
+        "river_lowflow_recent",
+        "burn_scar_point",
+        "burn_scar_now",
+        "burn_scar_cell",
+        "burn_scar_fire",
+        "burn_scar_corridor",
+        "burn_scar_grid"
       ]
     },
     "pro": {
