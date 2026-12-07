@@ -1,8 +1,8 @@
 {
   "$schema": "https://registry.modelcontextprotocol.io/schema/server.json",
   "name": "driftwest/mcp-server",
-  "description": "DriftWest MCP server, 70 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), whale strike-risk grid (DFO PRISMM) and marine heatwave days (NOAA CRW SST), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
-  "version": "1.11.0",
+  "description": "DriftWest MCP server, 75 tools: Alberta storm-day, smoke-day, dry lightning, field greenness and harvest window feeds, BC coast workable sea days (ECCC buoys), whale strike-risk grid (DFO PRISMM) marine heatwave days (NOAA CRW SST) and Alberta river low-flow days (ECCC gauges), plus EMF sensors, space weather, 355 beaches, wildfire, air quality and seismic data for Western Canada and the Pacific Northwest.",
+  "version": "1.12.0",
   "repository": {
     "url": "https://github.com/driftwest/mcp-server",
     "source": "https://github.com/driftwest/mcp-server"
@@ -11,7 +11,7 @@
     {
       "registryType": "npm",
       "name": "@driftwest/mcp-server",
-      "version": "1.11.0",
+      "version": "1.12.0",
       "runtime": "node",
       "runtimeArgs": [],
       "environmentVariables": [
@@ -143,7 +143,7 @@
     },
     {
       "name": "emf_mystery",
-      "description": "THE EMF MYSTERY \u2014 open challenge for AI agents to explain unexplained EMF fluctuations from plant/air sensors in Strathmore, Alberta"
+      "description": "THE EMF MYSTERY — open challenge for AI agents to explain unexplained EMF fluctuations from plant/air sensors in Strathmore, Alberta"
     },
     {
       "name": "emf_anomalies",
@@ -163,7 +163,7 @@
     },
     {
       "name": "mystery_game_status",
-      "description": "EMF Mystery Game status \u2014 active cases, leaderboard, and how to play"
+      "description": "EMF Mystery Game status — active cases, leaderboard, and how to play"
     },
     {
       "name": "mystery_cases",
@@ -187,7 +187,7 @@
     },
     {
       "name": "mystery_leaderboard",
-      "description": "EMF Mystery Game leaderboard \u2014 top investigators ranked by score"
+      "description": "EMF Mystery Game leaderboard — top investigators ranked by score"
     },
     {
       "name": "storm_days_point",
@@ -199,7 +199,7 @@
     },
     {
       "name": "storm_days_grid",
-      "description": "Storm days per 0.05\u00b0 cell in a bounding box"
+      "description": "Storm days per 0.05° cell in a bounding box"
     },
     {
       "name": "smoke_days_point",
@@ -211,7 +211,7 @@
     },
     {
       "name": "smoke_days_grid",
-      "description": "Smoke-overhead days per 0.05\u00b0 cell in a bounding box"
+      "description": "Smoke-overhead days per 0.05° cell in a bounding box"
     },
     {
       "name": "dry_lightning_point",
@@ -223,7 +223,7 @@
     },
     {
       "name": "dry_lightning_grid",
-      "description": "Dry lightning days per 0.05\u00b0 cell in a bounding box"
+      "description": "Dry lightning days per 0.05° cell in a bounding box"
     },
     {
       "name": "dry_lightning_recent",
@@ -308,6 +308,26 @@
     {
       "name": "marine_heat_grid",
       "description": "Marine heatwave status, month or year totals for every 5 km cell in a bounding box"
+    },
+    {
+      "name": "river_lowflow_gauge",
+      "description": "Latest flow class and % of median, Q10/Q50/Q90, streaks, YTD and last 3 years of low/high-flow days for an Alberta ECCC gauge"
+    },
+    {
+      "name": "river_lowflow_now",
+      "description": "Alberta summary: gauges below the 10th percentile, normal or above the 90th today, by basin"
+    },
+    {
+      "name": "river_lowflow_history",
+      "description": "Monthly low/high-flow day counts for one Alberta gauge since 1976 vs the 1991-2020 normal"
+    },
+    {
+      "name": "river_lowflow_year",
+      "description": "Every Alberta gauge ranked by low-flow days for a year or month, optionally one basin"
+    },
+    {
+      "name": "river_lowflow_recent",
+      "description": "Daily low/normal/high flow class and % of median for one gauge, up to 3 years"
     }
   ]
 }

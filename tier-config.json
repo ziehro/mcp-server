@@ -43,7 +43,12 @@
         "marine_heat_point",
         "marine_heat_cell",
         "marine_heat_history",
-        "marine_heat_grid"
+        "marine_heat_grid",
+        "river_lowflow_gauge",
+        "river_lowflow_now",
+        "river_lowflow_history",
+        "river_lowflow_year",
+        "river_lowflow_recent"
       ]
     },
     "pro": {

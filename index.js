@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -994,6 +994,47 @@ server.tool(
     year: z.number().int().optional().describe('Year for a yearly grid')
   },
   async ({ bbox, month, year }) => stormCall('grid', { bbox, month, year }, 'marine-heat')
+);
+
+// ── Alberta River Low-Flow Days (driftwest.xyz/river-lowflow.html) ──
+const RIVER_LOC = {
+  id: z.string().optional().describe('Water Survey of Canada station number, e.g. 05BH004 (Bow at Calgary), 11AA005 (Milk at Milk River), 05AD007 (Oldman near Lethbridge)'),
+  lat: z.number().optional().describe('Latitude in Alberta (nearest active gauge with normals)'),
+  lon: z.number().optional().describe('Longitude in Alberta')
+};
+server.tool(
+  'river_lowflow_gauge',
+  'Alberta River Low-Flow Days: for one ECCC Water Survey gauge (by station number, or nearest to a lat/lon), the latest daily flow class (low = below the gauge\'s own 10th percentile for that date, high = above the 90th, vs 1991–2020, ±7 day window), flow as % of the median, the Q10/Q50/Q90 thresholds in m³/s, low/high streaks, the last 30 days, this year to date and the last 3 years of low-flow and high-flow days vs the normal (~36 a year), plus the regulated flag and the uncounted gap between HYDAT and the real-time archive. HYDAT 1976–2025 stitched to archived real-time data, updated daily. Use for irrigation and water-licence cut-off risk, frac-water diversions, water transfers, ag lending and municipal restrictions. A flow record, not a shortage advisory. Free without a key (20 lookups/day).',
+  RIVER_LOC,
+  async ({ id, lat, lon }) => stormCall('gauge', { id, lat, lon }, 'river-lowflow')
+);
+server.tool(
+  'river_lowflow_now',
+  'Alberta River Low-Flow Days: province summary for the latest day — how many reporting gauges are below their 10th percentile, normal or above the 90th, by river basin (Bow, Oldman, Milk, Red Deer, North Saskatchewan, Athabasca, Peace, ...), and the list of gauges in low flow now with % of median and streak. Free without a key.',
+  {},
+  async () => stormCall('now', {}, 'river-lowflow')
+);
+server.tool(
+  'river_lowflow_history',
+  'Alberta River Low-Flow Days: monthly low-flow and high-flow day counts for one gauge since 1976 (with ice and estimated days, median % of median, source), yearly totals vs the 1991–2020 normal and the 5 years with the most low-flow days. Optional from/to YYYY-MM. Needs a River Low-Flow Pro key (DRIFTWEST_STORM_KEY).',
+  { ...RIVER_LOC, from: z.string().optional().describe('First month YYYY-MM (default 1976-01)'), to: z.string().optional().describe('Last month YYYY-MM') },
+  async ({ id, lat, lon, from, to }) => stormCall('history', { id, lat, lon, from, to }, 'river-lowflow')
+);
+server.tool(
+  'river_lowflow_year',
+  'Alberta River Low-Flow Days: every Alberta gauge ranked by low-flow days for one year (or month=YYYY-MM for one month), optionally one WSC basin (05A Oldman/South Sask, 05B Bow, 05C Red Deer, 05D/05E N Sask, 07A-07D Athabasca, 07F-07J Peace, 11A Milk), with high-flow days, days counted and the gauge\'s normal. Needs a River Low-Flow Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    year: z.number().int().optional().describe('Year, 1976 to now (default latest)'),
+    month: z.string().optional().describe('YYYY-MM for one month instead of a year'),
+    basin: z.string().optional().describe('WSC sub-drainage code like 05A, 05B, 11A')
+  },
+  async ({ year, month, basin }) => month ? stormCall('month', { month, basin }, 'river-lowflow') : stormCall('year', { year, basin }, 'river-lowflow')
+);
+server.tool(
+  'river_lowflow_recent',
+  'Alberta River Low-Flow Days: daily flow class (low / normal / high) and % of median for one gauge, up to the last 3 years (HYDAT then real-time, flagged). No raw discharge. Needs a River Low-Flow Pro key (DRIFTWEST_STORM_KEY).',
+  { ...RIVER_LOC, days: z.number().int().min(1).max(1100).optional().describe('Days back (default 90)') },
+  async ({ id, lat, lon, days }) => stormCall('recent', { id, lat, lon, days }, 'river-lowflow')
 );
 
 // ── Resources ──

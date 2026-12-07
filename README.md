@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **70 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid and marine heatwave days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **75 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days and Alberta river low-flow days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -90,6 +90,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [BC Coast Workable Sea Days](https://driftwest.xyz/sea-days.html) | Workable days (waves <1.5 m, wind <20 kt all day) and storm-wave days (4 m+) per month at 18 ECCC buoys vs the 1993–2020 normal | 1987– | $29/mo |
 | [BC Whale Strike-Risk Grid](https://driftwest.xyz/whale-risk.html) | Modelled humpback, fin, Dall's and harbour porpoise per 100 km² per 5 km cell (DFO PRISMM) × coast median, season curve, clean-licence sightings, 2026 SRKW zones | 2018 model + sightings 1990– | $49/mo |
 | [BC Coast Marine Heatwave Days](https://driftwest.xyz/marine-heat.html) | Surface marine heatwave days (Hobday: 5+ days over the cell's own 90th percentile) and SST anomaly vs 2003–2025 per 5 km cell, daily, from NOAA Coral Reef Watch | 2003– | $29/mo, or $39/mo with Sea Days |
+| [Alberta River Low-Flow Days](https://driftwest.xyz/river-lowflow.html) | Days each Alberta ECCC gauge ran below its own 10th percentile (and above its 90th) vs 1991–2020, monthly + yearly, plus today's % of median. HYDAT stitched to archived real-time | 1976– | $29/mo, or $39/mo with Harvest Window |
 
 ### Storm-Day Index
 | Tool | Description |
@@ -152,6 +153,15 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | `marine_heat_cell` | Every year since 2003, last 24 months, recent events (Pro) |
 | `marine_heat_history` | Monthly heatwave days + anomaly since 2003 with monthly normals (Pro) |
 | `marine_heat_grid` | Every cell in a bbox: today, a month or a year (Pro) |
+
+### Alberta River Low-Flow Days
+| Tool | Description |
+|------|-------------|
+| `river_lowflow_gauge` | Latest flow class, % of median, Q10/Q50/Q90, streaks, YTD + last 3 years of low/high-flow days for a gauge (free) |
+| `river_lowflow_now` | Alberta today: gauges low / normal / high by basin, list of low gauges (free) |
+| `river_lowflow_history` | Monthly low/high-flow days since 1976 vs normal, worst years (Pro) |
+| `river_lowflow_year` | Every gauge ranked by low-flow days for a year or month, by basin (Pro) |
+| `river_lowflow_recent` | Daily low/normal/high class + % of median, up to 3 years (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 
