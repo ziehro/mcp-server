@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1151,6 +1151,87 @@ server.tool(
     season: z.number().int().optional().describe('Season by first year, e.g. 2023 for 2023/24')
   },
   async ({ bbox, month, season }) => stormCall('grid', { bbox, month, season }, 'snow-days')
+);
+
+// ── BC Floodplain Radar Flood Days (driftwest.xyz/flood-days.html) ──
+const FLOOD_LOC = {
+  lat: z.number().optional().describe('Latitude in a southern BC floodplain, 48.9 to 50.6'),
+  lon: z.number().optional().describe('Longitude, -123.4 to -118.2'),
+  cell: z.number().int().optional().describe('100 m cell id (integer from a previous answer) instead of lat/lon')
+};
+const FLOOD_NOTE = ' OBSERVED flood days from Sentinel-1 radar passes every 2–6 days: floods between passes, water under trees or among buildings are missed; wet snow or smooth ground can read as water. Not a floodplain map or hazard designation.';
+const FLOOD_PERIOD = {
+  from: z.string().optional().describe('First month YYYY-MM (default: last 12 months)'),
+  to: z.string().optional().describe('Last month YYYY-MM'),
+  year: z.number().int().optional().describe('Or one calendar year, e.g. 2021')
+};
+server.tool(
+  'flood_days_point',
+  'BC Floodplain Radar Flood Days: for the 100 m valley-floor cell at a lat/lon in the Fraser Valley, Sumas Prairie, Fraser Delta, Pitt Meadows, Squamish, Pemberton, Merritt/Nicola, Princeton, Keremeos, Oliver or Grand Forks: days seen under water by Sentinel-1 radar in the last 12 months vs the cell\'s 2017–2025 normal, flood events that touched it since 2017, the last date it was seen under water, what the latest pass saw, land cover and radar confidence. Use for farm insurance, ag lending, appraisal and due diligence, rail/pipeline/highway crossings and dike planning. Free without a key (20 lookups/day).' + FLOOD_NOTE,
+  FLOOD_LOC,
+  async ({ lat, lon, cell }) => stormCall('point', { lat, lon, cell }, 'flood-days')
+);
+server.tool(
+  'flood_days_areas',
+  'BC Floodplain Radar Flood Days: the 15 tracked southern BC floodplain areas (valley-floor km², gauges) with the latest Sentinel-1 pass: share of cells under water vs the usual share for the month, km² wet, events since 2017 and the biggest one. Free without a key.' + FLOOD_NOTE,
+  {},
+  async () => stormCall('areas', {}, 'flood-days')
+);
+server.tool(
+  'flood_days_events',
+  'BC Floodplain Radar Flood Days: detected flood events since 2017 (e.g. the November 2021 atmospheric river at Sumas Prairie) with area, dates, passes, peak km² under water, km² above normal, maximum extent km² and whether it is ongoing. Filter by area id or year; sort by size (default) or date. Free without a key.' + FLOOD_NOTE,
+  {
+    area: z.string().optional().describe('Area id: sumas, chilliwack, mission, langley, pitt, delta, hope, squamish, pemberton, merritt, nicola, princeton, keremeos, grandforks, oliver'),
+    year: z.number().int().optional().describe('Events starting in this year'),
+    sort: z.enum(['size', 'date']).optional().describe('size (default) or date'),
+    limit: z.number().int().min(1).max(500).optional().describe('Max events (default 50)')
+  },
+  async ({ area, year, sort, limit }) => stormCall('events', { area, year, sort, limit }, 'flood-days')
+);
+server.tool(
+  'flood_days_cell',
+  'BC Floodplain Radar Flood Days: full flood history for one 100 m cell: flood days and observed days for every month since Jan 2017 with expected flood days from the cell\'s normal, totals by year and season with anomalies, the normal share by calendar month, every date it was seen under water (with % of the cell), and every flood event that reached it. Needs a Flood Days Pro key (DRIFTWEST_STORM_KEY).' + FLOOD_NOTE,
+  FLOOD_LOC,
+  async ({ lat, lon, cell }) => stormCall('cell', { lat, lon, cell }, 'flood-days')
+);
+server.tool(
+  'flood_days_parcel',
+  'BC Floodplain Radar Flood Days: flood history for a parcel or farm given as a polygon, a bounding box, or a point + radius: tracked hectares, mean flood days per hectare per year vs expected, share of the parcel ever wet, and every flood event with how much of the parcel it covered. Built for insurers, lenders, appraisers and buyers. Needs a Flood Days Pro key (DRIFTWEST_STORM_KEY).' + FLOOD_NOTE,
+  {
+    polygon: z.string().optional().describe('"lat,lon;lat,lon;..." polygon vertices (3–400)'),
+    bbox: z.string().optional().describe('Or lat0,lon0,lat1,lon1'),
+    lat: z.number().optional().describe('Or a centre latitude (with radius_m)'),
+    lon: z.number().optional().describe('Centre longitude'),
+    radius_m: z.number().min(50).max(3000).optional().describe('Radius in metres around lat/lon (default 250)'),
+    ...FLOOD_PERIOD
+  },
+  async (a) => stormCall('parcel', a, 'flood-days')
+);
+server.tool(
+  'flood_days_corridor',
+  'BC Floodplain Radar Flood Days: screen a rail line, highway, pipeline or dike as a path of lat,lon points with a buffer (metres): km of the corridor over tracked floodplain, flood days per hectare by year, and every flood event with the km of corridor that had water within the buffer. Needs a Flood Days Pro key (DRIFTWEST_STORM_KEY).' + FLOOD_NOTE,
+  {
+    path: z.string().describe('"lat,lon;lat,lon;..." 2–500 points, e.g. "49.03,-122.35;49.05,-122.10;49.10,-121.95" (Hwy 1 across Sumas Prairie)'),
+    buffer_m: z.number().min(50).max(2000).optional().describe('Buffer either side in metres (default 200)'),
+    ...FLOOD_PERIOD
+  },
+  async (a) => stormCall('corridor', a, 'flood-days')
+);
+server.tool(
+  'flood_days_event',
+  'BC Floodplain Radar Flood Days: one flood event by id (e.g. sumas-2021-11-16, from flood_days_events): pass-by-pass water share and km² around the event, peak and above-normal km², maximum extent, river gauge peaks (ratio to the median annual maximum and rank among annual maxima, Water Survey of Canada) and ECCC RDPA rain where archived. cells=true adds every flooded 100 m cell (lat/lon). Needs a Flood Days Pro key (DRIFTWEST_STORM_KEY).' + FLOOD_NOTE,
+  { id: z.string().describe('Event id like sumas-2021-11-16'), cells: z.boolean().optional().describe('Include every flooded cell') },
+  async ({ id, cells }) => stormCall('event', { id, cells: cells ? 1 : undefined }, 'flood-days')
+);
+server.tool(
+  'flood_days_grid',
+  'BC Floodplain Radar Flood Days: every tracked 100 m cell in a bounding box (up to 50,000) with flood days, observed days and expected flood days for a period (default last 12 months; from/to YYYY-MM or year), often-wet flag and radar confidence. Optional min_days filter. Needs a Flood Days Pro key (DRIFTWEST_STORM_KEY).' + FLOOD_NOTE,
+  {
+    bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.0,-122.3,49.08,-122.1" (Sumas Prairie)'),
+    min_days: z.number().min(0).max(400).optional().describe('Only cells with at least this many flood days'),
+    ...FLOOD_PERIOD
+  },
+  async (a) => stormCall('grid', a, 'flood-days')
 );
 
 // ── Resources ──

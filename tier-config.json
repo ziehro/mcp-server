@@ -62,7 +62,15 @@
         "snow_days_history",
         "snow_days_daily",
         "snow_days_stretches",
-        "snow_days_grid"
+        "snow_days_grid",
+        "flood_days_point",
+        "flood_days_areas",
+        "flood_days_events",
+        "flood_days_cell",
+        "flood_days_parcel",
+        "flood_days_corridor",
+        "flood_days_event",
+        "flood_days_grid"
       ]
     },
     "pro": {

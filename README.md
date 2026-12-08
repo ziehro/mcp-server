@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **89 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid and Western Canada snow-cover days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **97 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days and BC floodplain radar flood days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -93,6 +93,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Alberta River Low-Flow Days](https://driftwest.xyz/river-lowflow.html) | Days each Alberta ECCC gauge ran below its own 10th percentile (and above its 90th) vs 1991–2020, monthly + yearly, plus today's % of median. HYDAT stitched to archived real-time | 1976– | $29/mo, or $39/mo with Harvest Window |
 | [BC Burn-Scar Hazard Grid](https://driftwest.xyz/burn-scar.html) | Per 5 km BC cell: % burned at moderate-high/high severity in the last 5 fire seasons (own Sentinel-2 dNBR, every BCWS fire ≥20 ha), vegetation recovery %, daily heavy-rain-on-burn-scar flag (ECCC RDPA). Screening only | 2017– | $49/mo |
 | [Western Canada Snow-Cover Days](https://driftwest.xyz/snow-days.html) | Per 4 km BC + Alberta land cell: snow on the ground today, streak, season-to-date and monthly snow-cover days vs the 2004/05–2024/25 normal, snow-free stretches (NOAA/USNIC IMS). Not snowfall or snowpack | 2004– | $29/mo |
+| [BC Floodplain Radar Flood Days](https://driftwest.xyz/flood-days.html) | Per 100 m valley-floor cell in 15 southern BC floodplains (Fraser Valley, Sumas Prairie, Squamish, Merritt, Princeton, Grand Forks...): days seen under water by Sentinel-1 radar by month/season/year vs the 2017–2025 normal, flood events with max extent, gauge peaks and rain. Parcels and corridors. Observed flood days only | 2017– | $49/mo |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -180,6 +181,14 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `snow_days_daily` | Daily snow/bare series with the normal chance per day, ≤400 days (Pro) |
 | `snow_days_stretches` | Snow-free stretches Nov–Mar with how unusual each was (Pro) |
 | `snow_days_grid` | Every cell in a bbox (≤2,500): today, a month or a season (Pro) |
+| `flood_days_point` | Flood days in the last 12 months vs normal, events, last seen under water, latest pass for a 100 m BC floodplain cell (free) |
+| `flood_days_areas` | 15 BC floodplain areas: latest pass water share vs usual, events since 2017 (free) |
+| `flood_days_events` | Flood events since 2017 with peak / above-normal / max-extent km² (free) |
+| `flood_days_cell` | Monthly, seasonal and yearly flood days vs normal since 2017, every wet date, events (Pro) |
+| `flood_days_parcel` | Polygon / bbox / radius parcel: flood days per ha by year, share of parcel per event (Pro) |
+| `flood_days_corridor` | Rail, highway or pipeline path + buffer: km with water per event, flood days by year (Pro) |
+| `flood_days_event` | One event: pass-by-pass series, gauge peaks, rain, every flooded cell (Pro) |
+| `flood_days_grid` | Every 100 m cell in a bbox (≤50,000): flood days vs expected for a period (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 
