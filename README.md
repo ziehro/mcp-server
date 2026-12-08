@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **104 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days and Salish Sea storm-surge days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **110 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days and BC coast algal bloom days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -76,7 +76,7 @@ curl -X POST https://driftwest.xyz/api/account/checkout \
 
 Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
-## Data Feeds (25 tools)
+## Data Feeds (31 tools)
 
 Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 18 ECCC buoys and every 5 km cell on the BC coast, built from public satellite, weather and buoy data. **Point lookups are free** (no key, 20/day). Season history and area grids need a Pro key in `DRIFTWEST_STORM_KEY`, from the Subscribe button on each feed's page.
 
@@ -197,6 +197,12 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `surge_days_window` | Any date window in every year since 1996: target year vs normal, record, rank (Pro) |
 | `surge_days_seasons` | Every Oct–Mar storm season since 1996-97, ranked (Pro) |
 | `surge_days_hours` | Hourly observed, predicted and surge for up to 31 days (Pro) |
+| `bloom_days_point` | BC-coast 4 km cell: last clear-day chlorophyll vs normal, bloom days last 30 days and this year vs normal (free) |
+| `bloom_days_areas` | Regions + DFO shellfish areas: latest bloom share, this year vs normal; or search licensed shellfish sites (free) |
+| `bloom_days_cell` | Bloom/clear days every year since 2012, last 24 months vs normal, or monthly history (Pro) |
+| `bloom_days_area` | Region or DFO area: monthly bloom days vs normal since 2012 + last 60 days (Pro) |
+| `bloom_days_site` | One DFO-licensed shellfish site: monthly bloom days vs normal + last 60 days (Pro) |
+| `bloom_days_grid` | Every 4 km cell in a bbox (≤2,500): a month or a day (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

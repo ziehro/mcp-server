@@ -77,7 +77,13 @@
         "surge_days_month",
         "surge_days_window",
         "surge_days_seasons",
-        "surge_days_hours"
+        "surge_days_hours",
+        "bloom_days_point",
+        "bloom_days_areas",
+        "bloom_days_cell",
+        "bloom_days_area",
+        "bloom_days_site",
+        "bloom_days_grid"
       ]
     },
     "pro": {

@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1283,6 +1283,50 @@ server.tool(
   'Salish Sea Storm-Surge Days: hourly observed water, predicted tide and surge (m, datum MHHW, UTC) at one gauge for up to 31 days, verified or provisional per hour. Needs a Storm-Surge Days Pro key (DRIFTWEST_STORM_KEY).' + SURGE_NOTE,
   { ...SURGE_LOC, from: z.string().describe('YYYY-MM-DD (UTC)'), to: z.string().optional().describe('YYYY-MM-DD, max 31 days after from') },
   async (a) => stormCall('hours', a, 'surge-days')
+);
+
+// ── BC Coast Algal Bloom Days (driftwest.xyz/bloom-days.html) ──
+const BLOOM_LOC = {
+  lat: z.number().optional().describe('Latitude (BC coast 48.0–55.0)'),
+  lon: z.number().optional().describe('Longitude (-134.0 to -122.5)'),
+  cell: z.string().optional().describe('Or a 4 km cell id row_col from an earlier answer')
+};
+const BLOOM_NOTE = ' Bloom day = clear satellite day with chlorophyll-a above the 4 km cell\'s own day-of-year 90th percentile (2012–2025 base; ~10% of clear days by design). NOAA STAR/CoastWatch VIIRS (S-NPP Science Quality; NOAA-20 NRT for the latest weeks, provisional). Clear days are reported with every count (cloud gaps). CHLOROPHYLL IS NOT TOXIN: never use as shellfish-safety, PSP/ASP/DSP or closure information.';
+server.tool(
+  'bloom_days_point',
+  'BC Coast Algal Bloom Days: nearest 4 km water cell to a BC-coast point: last clear day chlorophyll vs its normal and bloom threshold, bloom days in the last 30 days and this year vs the cell\'s normal. For shellfish growers, salmon farms, hatcheries, seafood buyers. Free without a key (20 lookups/day).' + BLOOM_NOTE,
+  BLOOM_LOC,
+  async (a) => stormCall('point', a, 'bloom-days')
+);
+server.tool(
+  'bloom_days_areas',
+  'BC Coast Algal Bloom Days: named regions (Baynes Sound, Strait of Georgia, Fraser plume, Desolation Sound, Barkley/Clayoquot/Nootka, Broughton, Hecate...) and DFO shellfish areas/sub-areas (water within 8 km of licensed shellfish sites) with the latest clear-day bloom share and this year\'s area bloom days vs normal. Also lists licensed shellfish sites when sites_query is set. Free without a key.' + BLOOM_NOTE,
+  { kind: z.enum(['region', 'dfo_area', 'dfo_subarea']).optional().describe('Filter areas by kind'), sites_query: z.string().optional().describe('Instead: search DFO-licensed shellfish sites by name or species, e.g. "Baynes" or "scallop"') },
+  async ({ kind, sites_query }) => sites_query ? stormCall('sites', { q: sites_query }, 'bloom-days') : stormCall('areas', { kind }, 'bloom-days')
+);
+server.tool(
+  'bloom_days_cell',
+  'BC Coast Algal Bloom Days: full card for a 4 km cell: bloom and clear days every year since 2012 (and May–Sep), the last 24 months vs the monthly normal, monthly normals, latest status. Optional from/to (YYYY-MM) switches to the monthly history. Needs a Bloom Days Pro key (DRIFTWEST_STORM_KEY).' + BLOOM_NOTE,
+  { ...BLOOM_LOC, from: z.string().optional().describe('YYYY-MM: return monthly history from here instead'), to: z.string().optional().describe('YYYY-MM') },
+  async ({ from, to, ...a }) => (from || to) ? stormCall('history', { ...a, from, to }, 'bloom-days') : stormCall('cell', a, 'bloom-days')
+);
+server.tool(
+  'bloom_days_area',
+  'BC Coast Algal Bloom Days: one region or DFO shellfish area/sub-area (ids from bloom_days_areas, e.g. baynes, georgia, A14, A14-8): monthly area bloom days vs normal since 2012 and the last 60 days of daily bloom share. Needs a Bloom Days Pro key.' + BLOOM_NOTE,
+  { id: z.string().describe('Area id, e.g. baynes, A14, A14-8'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM') },
+  async (a) => stormCall('area', a, 'bloom-days')
+);
+server.tool(
+  'bloom_days_site',
+  'BC Coast Algal Bloom Days: one DFO-licensed shellfish site (id from bloom_days_areas sites_query): water cells within 6 km, monthly mean bloom days per cell vs normal since 2012, and the last 60 days. Needs a Bloom Days Pro key.' + BLOOM_NOTE,
+  { id: z.string().describe('DFO facility reference number'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM') },
+  async (a) => stormCall('site', a, 'bloom-days')
+);
+server.tool(
+  'bloom_days_grid',
+  'BC Coast Algal Bloom Days: every 4 km water cell in a bounding box (up to 2,500): for a month, clear days, bloom days, filled bloom days, normal bloom days and median chlorophyll; or for one day in the last ~120 days, chlorophyll, normal and bloom flag. Needs a Bloom Days Pro key.' + BLOOM_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.3,-125.0,49.8,-124.4" (Baynes Sound)'), month: z.string().optional().describe('YYYY-MM (default latest)'), day: z.string().optional().describe('YYYY-MM-DD within the last ~120 days') },
+  async (a) => stormCall('grid', a, 'bloom-days')
 );
 
 // ── Resources ──
