@@ -667,8 +667,8 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days' }[product] || 'Storm-Day Index';
-    const page = product === 'greenness' ? 'field-greenness' : product;
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -1232,6 +1232,57 @@ server.tool(
     ...FLOOD_PERIOD
   },
   async (a) => stormCall('grid', a, 'flood-days')
+);
+
+// ── Salish Sea Storm-Surge Days (driftwest.xyz/storm-surge.html) ──
+const SURGE_LOC = {
+  id: z.string().optional().describe('NOAA gauge id: 9449424 Cherry Point (White Rock/Delta), 9449880 Friday Harbor (Sidney), 9444090 Port Angeles (Victoria), 9443090 Neah Bay (Sooke), 9442396 La Push (Tofino, far), 9450460 Ketchikan (Prince Rupert, far), 9444900 Port Townsend, 9447130 Seattle, 9445958 Bremerton, 9446484 Tacoma, 9441102 Westport'),
+  place: z.string().optional().describe('Or a BC place slug: white-rock, crescent-beach, boundary-bay, tsawwassen, richmond, ladner, sidney, oak-bay, salt-spring, victoria, esquimalt, metchosin, sooke, port-renfrew, ucluelet, tofino, prince-rupert, lax-kwalaams'),
+  lat: z.number().optional().describe('Or a lat (nearest gauge)'),
+  lon: z.number().optional().describe('With lat')
+};
+const SURGE_NOTE = ' Surge = observed minus NOAA predicted tide; surge day = any hour >= 30 cm, high-water day = any hour >= 30 cm above MHHW (normal high tide); cm above MHHW; PST days; normal 1996–2025. Open US NOAA gauges nearest BC shores (not CHS gauges). Recent days NOAA preliminary (provisional). Past water levels, not a flood forecast or warning.';
+server.tool(
+  'surge_days_gauge',
+  'Salish Sea Storm-Surge Days: one tide gauge near the BC coast (by gauge id, BC place like white-rock/victoria/tofino, or nearest to lat/lon): monthly normals of storm-surge days and high-water days with record peaks, storm season (Oct–Mar) to date vs the same window every year since 1996 with rank, the last 13 months vs normal, and the next 30 days of predicted high tides with king-tide flags. For diking authorities, ports, marinas, insurers and sea-level-rise reports. Free without a key (20 lookups/day).' + SURGE_NOTE,
+  SURGE_LOC,
+  async (a) => stormCall('gauge', a, 'surge-days')
+);
+server.tool(
+  'surge_days_now',
+  'Salish Sea Storm-Surge Days: the last 1–14 days at all 11 gauges (Cherry Point, Friday Harbor, Port Angeles, Neah Bay, La Push, Ketchikan + Puget Sound/outer-coast references): max surge, peak water above MHHW, surge and high-water day flags. Is the water running high right now? Free without a key.' + SURGE_NOTE,
+  { days: z.number().int().min(1).max(14).optional().describe('Days back (default 7)') },
+  async ({ days }) => stormCall('now', { days }, 'surge-days')
+);
+server.tool(
+  'surge_days_kingtides',
+  'Salish Sea Storm-Surge Days: forward king-tide calendar for a gauge: predicted daily high tide (cm above MHHW), king-tide flag (>= the gauge\'s 1996–2025 95th percentile of daily highs) and how much surge would put water 30 cm over MHHW. Free: 30 days; Pro key: up to 400 days. king_only=true lists just the king-tide days.' + SURGE_NOTE,
+  { ...SURGE_LOC, days: z.number().int().min(1).max(400).optional().describe('Days ahead (free max 30)'), king_only: z.boolean().optional().describe('Only king-tide days') },
+  async ({ king_only, ...a }) => stormCall('kingtides', { ...a, king_only: king_only ? 1 : undefined }, 'surge-days')
+);
+server.tool(
+  'surge_days_month',
+  'Salish Sea Storm-Surge Days: every day of one month at one gauge (max/mean surge, peak water above MHHW and when, predicted high, flags, provisional) with the month summary vs normal and rank among all years since 1996. Needs a Storm-Surge Days Pro key (DRIFTWEST_STORM_KEY).' + SURGE_NOTE,
+  { ...SURGE_LOC, ym: z.string().optional().describe('YYYY-MM (default: current month)') },
+  async (a) => stormCall('month', a, 'surge-days')
+);
+server.tool(
+  'surge_days_window',
+  'Salish Sea Storm-Surge Days: any calendar window (e.g. Nov 15–30, may wrap New Year) at one gauge in every year since 1996: surge days, high-water days, median daily surge and peak water per year, plus the target year vs the 1996–2025 median, the previous record and its rank. The way to say "worst late November on record". Needs a Storm-Surge Days Pro key (DRIFTWEST_STORM_KEY).' + SURGE_NOTE,
+  { ...SURGE_LOC, from: z.string().describe('MM-DD start, e.g. 11-15'), to: z.string().describe('MM-DD end, e.g. 11-30'), year: z.number().int().optional().describe('Target year (default latest)') },
+  async (a) => stormCall('window', a, 'surge-days')
+);
+server.tool(
+  'surge_days_seasons',
+  'Salish Sea Storm-Surge Days: every storm season (Oct 1–Mar 31) since 1996-97 at one gauge with surge days, high-water days, peak water and day, peak surge, rank, and the season normal. Needs a Storm-Surge Days Pro key (DRIFTWEST_STORM_KEY).' + SURGE_NOTE,
+  SURGE_LOC,
+  async (a) => stormCall('seasons', a, 'surge-days')
+);
+server.tool(
+  'surge_days_hours',
+  'Salish Sea Storm-Surge Days: hourly observed water, predicted tide and surge (m, datum MHHW, UTC) at one gauge for up to 31 days, verified or provisional per hour. Needs a Storm-Surge Days Pro key (DRIFTWEST_STORM_KEY).' + SURGE_NOTE,
+  { ...SURGE_LOC, from: z.string().describe('YYYY-MM-DD (UTC)'), to: z.string().optional().describe('YYYY-MM-DD, max 31 days after from') },
+  async (a) => stormCall('hours', a, 'surge-days')
 );
 
 // ── Resources ──

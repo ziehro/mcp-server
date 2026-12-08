@@ -70,7 +70,14 @@
         "flood_days_parcel",
         "flood_days_corridor",
         "flood_days_event",
-        "flood_days_grid"
+        "flood_days_grid",
+        "surge_days_gauge",
+        "surge_days_now",
+        "surge_days_kingtides",
+        "surge_days_month",
+        "surge_days_window",
+        "surge_days_seasons",
+        "surge_days_hours"
       ]
     },
     "pro": {

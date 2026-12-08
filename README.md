@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **97 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days and BC floodplain radar flood days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **104 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days and Salish Sea storm-surge days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -94,6 +94,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [BC Burn-Scar Hazard Grid](https://driftwest.xyz/burn-scar.html) | Per 5 km BC cell: % burned at moderate-high/high severity in the last 5 fire seasons (own Sentinel-2 dNBR, every BCWS fire ≥20 ha), vegetation recovery %, daily heavy-rain-on-burn-scar flag (ECCC RDPA). Screening only | 2017– | $49/mo |
 | [Western Canada Snow-Cover Days](https://driftwest.xyz/snow-days.html) | Per 4 km BC + Alberta land cell: snow on the ground today, streak, season-to-date and monthly snow-cover days vs the 2004/05–2024/25 normal, snow-free stretches (NOAA/USNIC IMS). Not snowfall or snowpack | 2004– | $29/mo |
 | [BC Floodplain Radar Flood Days](https://driftwest.xyz/flood-days.html) | Per 100 m valley-floor cell in 15 southern BC floodplains (Fraser Valley, Sumas Prairie, Squamish, Merritt, Princeton, Grand Forks...): days seen under water by Sentinel-1 radar by month/season/year vs the 2017–2025 normal, flood events with max extent, gauge peaks and rain. Parcels and corridors. Observed flood days only | 2017– | $49/mo |
+| [Salish Sea Storm-Surge Days](https://driftwest.xyz/storm-surge.html) | Storm-surge days (30 cm+ over the predicted tide) and high-water days (30 cm+ over MHHW) per month and storm season at 11 open NOAA tide gauges ringing the BC coast vs the 1996–2025 normal, peaks, hourly surge and a 400-day king-tide calendar. Past water levels, not a flood warning | 1996– | $29/mo, or $39/mo with Sea Days or Marine Heat |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -189,6 +190,13 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `flood_days_corridor` | Rail, highway or pipeline path + buffer: km with water per event, flood days by year (Pro) |
 | `flood_days_event` | One event: pass-by-pass series, gauge peaks, rain, every flooded cell (Pro) |
 | `flood_days_grid` | Every 100 m cell in a bbox (≤50,000): flood days vs expected for a period (Pro) |
+| `surge_days_gauge` | One BC-coast tide gauge (id, BC place or lat/lon): monthly normals, season to date vs every year, last 13 months, next 30 days of tides (free) |
+| `surge_days_now` | Last 1–14 days at all 11 gauges: max surge, peak water, flags (free) |
+| `surge_days_kingtides` | King-tide calendar: 30 days free, up to 400 days with Pro |
+| `surge_days_month` | Every day of a month at a gauge with summary vs normal and rank (Pro) |
+| `surge_days_window` | Any date window in every year since 1996: target year vs normal, record, rank (Pro) |
+| `surge_days_seasons` | Every Oct–Mar storm season since 1996-97, ranked (Pro) |
+| `surge_days_hours` | Hourly observed, predicted and surge for up to 31 days (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 
