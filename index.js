@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1327,6 +1327,57 @@ server.tool(
   'BC Coast Algal Bloom Days: every 4 km water cell in a bounding box (up to 2,500): for a month, clear days, bloom days, filled bloom days, normal bloom days and median chlorophyll; or for one day in the last ~120 days, chlorophyll, normal and bloom flag. Needs a Bloom Days Pro key.' + BLOOM_NOTE,
   { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.3,-125.0,49.8,-124.4" (Baynes Sound)'), month: z.string().optional().describe('YYYY-MM (default latest)'), day: z.string().optional().describe('YYYY-MM-DD within the last ~120 days') },
   async (a) => stormCall('grid', a, 'bloom-days')
+);
+
+// ── Alberta Hail-Likely Days (driftwest.xyz/hail-days.html) ──
+const HAIL_LOC = {
+  town: z.string().optional().describe('Alberta town or city name, e.g. "Red Deer" (121 places with 1,000+ people)'),
+  lat: z.number().optional().describe('Or latitude (48.9 to 56.6)'),
+  lon: z.number().optional().describe('Longitude (-120.1 to -109.9)'),
+  cell: z.number().int().optional().describe('Or a 0.05° cell id from an earlier answer')
+};
+const HAIL_NOTE = ' Hail-likely day = >=50 GOES GLM lightning flashes in the ~11 km block (5x5 cells of 0.05°) around the cell that Alberta-local day; strong = >=100. Checked against the Integrated Canadian Hail Database: ~54% of hail-report days are flagged vs ~16% of other storm days (3.4x lift). Normal = 2019–2025 (2018 GLM coverage is thin). HAIL-LIKELY, not hail observed; no hail size. Reports 2005–2024 follow population.';
+server.tool(
+  'hail_days_point',
+  'Alberta Hail-Likely Days: for a town or lat/lon, hail-likely days every summer 2018–present vs the cell\'s 2019–2025 normal and rank in the record, strong days, hail-report days in the ~11 km block and within 30 km by year (2005–2024), postal area (FSA) and the calibration hit rates. For insurers, MGAs, roofers, restoration firms, dealers, crop-hail mutuals. Free without a key (20 lookups/day).' + HAIL_NOTE,
+  HAIL_LOC,
+  async (a) => stormCall('point', a, 'hail-days')
+);
+server.tool(
+  'hail_days_towns',
+  'Alberta Hail-Likely Days: every Alberta town in the grid with hail-likely days for a summer vs its normal (default the latest summer, sorted by how far above normal). Free without a key.' + HAIL_NOTE,
+  { year: z.number().int().min(2018).optional().describe('Summer year (default latest)'), min_pop: z.number().int().optional().describe('Only places with at least this population'), sort: z.enum(['vs_normal', 'days', 'population']).optional() },
+  async (a) => stormCall('towns', a, 'hail-days')
+);
+server.tool(
+  'hail_days_season',
+  'Alberta Hail-Likely Days: every hail-likely day at a town or point in one summer with the ~11 km block flash count, a strong flag, and any hail reports within 15 km that day (size, reference object), plus report days the signal missed. Needs a Hail-Likely Days Pro key (DRIFTWEST_STORM_KEY).' + HAIL_NOTE,
+  { ...HAIL_LOC, year: z.number().int().min(2018).optional().describe('Summer year (default latest)') },
+  async (a) => stormCall('season', a, 'hail-days')
+);
+server.tool(
+  'hail_days_fsa',
+  'Alberta Hail-Likely Days by postal area (FSA, first 3 characters of an Alberta postal code). With fsa: that FSA by year since 2005: mean and worst-cell hail-likely days, days any part was hit, share of area hit, report days, vs normal, plus 2021 population/dwellings. Without fsa: every Alberta FSA for one year (the insurer postal-area table). FSA areas are approximate (nearest FSA centre). Needs a Hail-Likely Days Pro key.' + HAIL_NOTE,
+  { fsa: z.string().optional().describe('e.g. T2Z'), year: z.number().int().optional().describe('Year for the all-FSA table (default latest)') },
+  async (a) => stormCall('fsa', a, 'hail-days')
+);
+server.tool(
+  'hail_days_reports',
+  'Alberta Hail-Likely Days: ground hail reports (Integrated Canadian Hail Database v1.1, 2005–2024) within a radius of a town or point, with time, max diameter (mm), reference object and the lightning block count that day, and report days by year. Needs a Hail-Likely Days Pro key.' + HAIL_NOTE,
+  { ...HAIL_LOC, radius_km: z.number().min(1).max(100).optional().describe('Radius (default 30)'), from_year: z.number().int().optional(), to_year: z.number().int().optional() },
+  async (a) => stormCall('reports', a, 'hail-days')
+);
+server.tool(
+  'hail_days_grid',
+  'Alberta Hail-Likely Days: every 0.05° cell in a bounding box (up to 2,500): hail-likely days, strong days and report days for a year (2005–2017 = reports only), or the 2019–2025 normal, with the cell\'s FSA. Needs a Hail-Likely Days Pro key.' + HAIL_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "50.9,-114.3,51.2,-113.9" (Calgary)'), year: z.string().optional().describe('Year, or "normal" (default)') },
+  async (a) => stormCall('grid', a, 'hail-days')
+);
+server.tool(
+  'hail_days_recent',
+  'Alberta Hail-Likely Days: the latest days (next-morning alert feed, May 15–Sep 15): count of Alberta cells hail-likely, peak block flashes and where, the towns and FSAs hit. Off-season shows the end of the latest summer. Needs a Hail-Likely Days Pro key.' + HAIL_NOTE,
+  { days: z.number().int().min(1).max(60).optional().describe('How many days back (default 7)'), until: z.string().optional().describe('YYYY-MM-DD: end day (default latest)') },
+  async (a) => stormCall('recent', a, 'hail-days')
 );
 
 // ── Resources ──

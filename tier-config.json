@@ -83,7 +83,14 @@
         "bloom_days_cell",
         "bloom_days_area",
         "bloom_days_site",
-        "bloom_days_grid"
+        "bloom_days_grid",
+        "hail_days_point",
+        "hail_days_towns",
+        "hail_days_season",
+        "hail_days_fsa",
+        "hail_days_reports",
+        "hail_days_grid",
+        "hail_days_recent"
       ]
     },
     "pro": {

@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **110 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days and BC coast algal bloom days, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **117 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days and Alberta hail-likely days by town and postal area, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -203,6 +203,13 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `bloom_days_area` | Region or DFO area: monthly bloom days vs normal since 2012 + last 60 days (Pro) |
 | `bloom_days_site` | One DFO-licensed shellfish site: monthly bloom days vs normal + last 60 days (Pro) |
 | `bloom_days_grid` | Every 4 km cell in a bbox (≤2,500): a month or a day (Pro) |
+| `hail_days_point` | Alberta town or point: hail-likely days every summer vs 2019–2025 normal, rank, report days (free) |
+| `hail_days_towns` | Every Alberta town: hail-likely days this summer vs normal (free) |
+| `hail_days_season` | Every hail-likely day at a place in a summer + hail reports that day (Pro) |
+| `hail_days_fsa` | Postal area (FSA) by year, or every Alberta FSA for a year (Pro) |
+| `hail_days_reports` | Ground hail reports 2005–2024 near a place, with size and lightning that day (Pro) |
+| `hail_days_grid` | Every 5 km cell in a bbox (≤2,500): a year or the normal (Pro) |
+| `hail_days_recent` | Latest days: Alberta cells, towns and FSAs hail-likely (next-morning alerts, Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

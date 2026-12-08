@@ -3,13 +3,13 @@
   "name": "xyz.driftwest/mcp-server",
   "title": "DriftWest Environmental Data",
   "description": "Western Canada climate-risk feeds: storm, smoke, harvest, river, sea, whale, marine heat, burn scar.",
-  "version": "1.17.0",
+  "version": "1.18.0",
   "websiteUrl": "https://driftwest.xyz/",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@driftwest/mcp-server",
-      "version": "1.17.0",
+      "version": "1.18.0",
       "transport": {
         "type": "stdio"
       },
