@@ -90,7 +90,16 @@
         "hail_days_fsa",
         "hail_days_reports",
         "hail_days_grid",
-        "hail_days_recent"
+        "hail_days_recent",
+        "wind_drought_point",
+        "wind_drought_towns",
+        "wind_drought_live",
+        "wind_drought_months",
+        "wind_drought_winters",
+        "wind_drought_lulls",
+        "wind_drought_sites",
+        "wind_drought_grid",
+        "wind_drought_province"
       ]
     },
     "pro": {

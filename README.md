@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **117 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days and Alberta hail-likely days by town and postal area, plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **126 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area and Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -210,6 +210,15 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `hail_days_reports` | Ground hail reports 2005–2024 near a place, with size and lightning that day (Pro) |
 | `hail_days_grid` | Every 5 km cell in a bbox (≤2,500): a year or the normal (Pro) |
 | `hail_days_recent` | Latest days: Alberta cells, towns and FSAs hail-likely (next-morning alerts, Pro) |
+| `wind_drought_point` | Alberta town or point: winter calm share overall vs below -20 °C, P90 lull, record lull (free) |
+| `wind_drought_towns` | Every Alberta town: calm-when-cold share, ratio, P90 winter lull (free) |
+| `wind_drought_live` | Live ECCC stations: calm/cold-calm hours, calm streak now (free) |
+| `wind_drought_months` | Monthly calm, cold-calm hours and longest lull vs normal, 2010– (Pro) |
+| `wind_drought_winters` | Every winter at a place vs normal (Pro) |
+| `wind_drought_lulls` | Every calm run ≥24 h with cold hours and min temperature (Pro) |
+| `wind_drought_sites` | Up to 25 sites → calm-run and cold-calm table, CSV (Pro) |
+| `wind_drought_grid` | 0.25° cells in a bbox: a month, a winter or the normal (Pro) |
+| `wind_drought_province` | Fleet-wide calm hours by month, or hourly for any window (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

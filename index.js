@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1378,6 +1378,69 @@ server.tool(
   'Alberta Hail-Likely Days: the latest days (next-morning alert feed, May 15–Sep 15): count of Alberta cells hail-likely, peak block flashes and where, the towns and FSAs hit. Off-season shows the end of the latest summer. Needs a Hail-Likely Days Pro key.' + HAIL_NOTE,
   { days: z.number().int().min(1).max(60).optional().describe('How many days back (default 7)'), until: z.string().optional().describe('YYYY-MM-DD: end day (default latest)') },
   async (a) => stormCall('recent', a, 'hail-days')
+);
+
+// ── Alberta Cold-Calm Wind Drought Hours (driftwest.xyz/wind-drought.html) ──
+const WIND_LOC = {
+  town: z.string().optional().describe('Alberta town or city name, e.g. "Pincher Creek"'),
+  lat: z.number().optional().describe('Or latitude (48.75 to 60)'),
+  lon: z.number().optional().describe('Longitude (-120.25 to -109.75)'),
+  cell: z.number().int().optional().describe('Or a 0.25° cell id from an earlier answer')
+};
+const WIND_NOTE = ' Calm hour = ERA5 100 m (hub-height) wind < 4 m/s; cold hour = 2 m temperature < -20 °C (Alberta peak-demand hours); cold-calm = both; lull = unbroken calm run. Winter = Nov–Mar. Normal = 2010–2025 months / 2010-11 to 2024-25 winters. ERA5 is a ~25 km reanalysis (~3 month lag): it smooths mountain-gap winds, so check short-listed sites against a mast. Wind speed, not turbine output. Contains modified Copernicus Climate Change Service information.';
+server.tool(
+  'wind_drought_point',
+  'Alberta Cold-Calm Wind Drought Hours: for a town or lat/lon, the normal-winter calm share of all hours vs of hours below -20 °C (the ratio shows if the wind drops out in the cold), typical and 1-in-10-winter (P90) longest lull, the record lull, rank among Alberta cells, plus the latest winter and month vs normal. For data-centre developers sizing batteries/gas backup, wind and battery developers, PPA buyers and AESO traders. Free without a key (20 lookups/day).' + WIND_NOTE,
+  WIND_LOC,
+  async (a) => stormCall('point', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_towns',
+  'Alberta Cold-Calm Wind Drought Hours: every Alberta town with its normal-winter calm share, calm share when below -20 °C, the ratio, cold-calm hours per winter, P90 winter lull and record lull. Free without a key.' + WIND_NOTE,
+  { min_pop: z.number().int().optional().describe('Only places with at least this population'), sort: z.enum(['calm_when_cold', 'ratio', 'cold_calm', 'lull', 'calm', 'population']).optional() },
+  async (a) => stormCall('towns', { ...a, sort: a.sort === 'calm_when_cold' ? undefined : a.sort }, 'wind-drought')
+);
+server.tool(
+  'wind_drought_live',
+  'Alberta Cold-Calm Wind Drought Hours live layer: hourly ECCC weather-station obs for the last 1–30 days — per station calm hours (10 m wind < 10 km/h), cold and cold-calm hours, the calm streak right now and last wind/temperature; give lat/lon for the 10 nearest stations. Covers the weeks ERA5 has not reached yet. Free without a key. Data Source: Environment and Climate Change Canada.',
+  { days: z.number().int().min(1).max(30).optional().describe('Window (default 7)'), lat: z.number().optional(), lon: z.number().optional() },
+  async (a) => stormCall('live', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_months',
+  'Alberta Cold-Calm Wind Drought Hours: monthly series at a place 2010–present: calm, dead-calm (<3 m/s), cold and cold-calm hours, longest lull and longest cold-calm run, mean 100 m wind, min temperature, each vs that month\'s normal. Needs a Wind Drought Hours Pro key (DRIFTWEST_STORM_KEY).' + WIND_NOTE,
+  { ...WIND_LOC, from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM') },
+  async (a) => stormCall('months', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_winters',
+  'Alberta Cold-Calm Wind Drought Hours: every winter (Nov–Mar) at a place since 2010/11: calm, cold and cold-calm hours, calm share overall and when cold, longest lull, vs normal. Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
+  WIND_LOC,
+  async (a) => stormCall('winters', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_lulls',
+  'Alberta Cold-Calm Wind Drought Hours: every calm run (lull) of at least min_hours at a place since 2010, with start/end (Alberta time), length, lowest temperature and how many hours were below -20 °C; filter to cold lulls with min_cold_hours. The events to size storage duration or backup against. Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
+  { ...WIND_LOC, min_hours: z.number().int().min(24).optional().describe('Minimum lull length (default 48)'), min_cold_hours: z.number().int().optional().describe('Minimum hours below -20 °C inside the lull'), from_year: z.number().int().optional(), to_year: z.number().int().optional() },
+  async (a) => stormCall('lulls', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_sites',
+  'Alberta Cold-Calm Wind Drought Hours: site list (up to 25 lat,lon pairs or town names) to a comparison table: normal-winter calm share, calm share when cold, ratio, cold-calm hours, median and P90 winter lull, record lull, P90 cold-calm run, count of 48 h+ lulls with 24+ cold hours, and each site\'s top 3 lulls. Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
+  { sites: z.string().describe('Semicolon-separated: "49.5,-113.8;50.6,-111.9;Coronation"'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('sites', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_grid',
+  'Alberta Cold-Calm Wind Drought Hours: every 0.25° cell in a bounding box (up to 2,500): a month (calm/cold/cold-calm hours, lulls, vs normal), a winter, or the winter normal (calm share, when cold, ratio, P90 lull). Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49,-115,51,-110" (southern wind belt)'), month: z.string().optional().describe('YYYY-MM'), winter: z.string().optional().describe('Start year of the winter, e.g. "2023" = Nov 2023–Mar 2024, or "normal" (default)') },
+  async (a) => stormCall('grid', a, 'wind-drought')
+);
+server.tool(
+  'wind_drought_province',
+  'Alberta Cold-Calm Wind Drought Hours, fleet-wide: by month since 2010, the share of Alberta and of the southern wind belt (Pincher Creek–Medicine Hat) that was calm, the hours when >=80% of the belt was calm at once and the longest such run; or, with from (YYYY-MM-DD), hourly shares for up to 31 days (e.g. the Jan 2024 grid alert). For AESO pool traders and portfolio shape risk. Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
+  { from: z.string().optional().describe('YYYY-MM-DD for the hourly view'), days: z.number().int().min(1).max(31).optional().describe('Hourly window length (default 7)') },
+  async (a) => stormCall('province', a, 'wind-drought')
 );
 
 // ── Resources ──
