@@ -69,5 +69,12 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ziehro/mcp-server.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ziehro/mcp-server/issues"
   }
 }
