@@ -99,7 +99,16 @@
         "wind_drought_lulls",
         "wind_drought_sites",
         "wind_drought_grid",
-        "wind_drought_province"
+        "wind_drought_province",
+        "flare_nights_point",
+        "flare_nights_areas",
+        "flare_nights_live",
+        "flare_nights_sites",
+        "flare_nights_site",
+        "flare_nights_changes",
+        "flare_nights_cell",
+        "flare_nights_area",
+        "flare_nights_grid"
       ]
     },
     "pro": {

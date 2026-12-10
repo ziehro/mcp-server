@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **126 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area and Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **135 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C) and Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Quick Setup
 
@@ -76,7 +76,7 @@ curl -X POST https://driftwest.xyz/api/account/checkout \
 
 Opens a Stripe checkout page. Your tier upgrades automatically after payment.
 
-## Data Feeds (31 tools)
+## Data Feeds (40 tools)
 
 Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 18 ECCC buoys and every 5 km cell on the BC coast, built from public satellite, weather and buoy data. **Point lookups are free** (no key, 20/day). Season history and area grids need a Pro key in `DRIFTWEST_STORM_KEY`, from the Subscribe button on each feed's page.
 
@@ -219,6 +219,15 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `wind_drought_sites` | Up to 25 sites → calm-run and cold-calm table, CSV (Pro) |
 | `wind_drought_grid` | 0.25° cells in a bbox: a month, a winter or the normal (Pro) |
 | `wind_drought_province` | Fleet-wide calm hours by month, or hourly for any window (Pro) |
+| `flare_nights_point` | Alberta point: steady flare / plant sites nearby, flare nights 12 m vs normal (free) |
+| `flare_nights_areas` | 19 Alberta areas (Montney, oil sands, Heartland …): flare nights vs normal (free) |
+| `flare_nights_live` | Last 7 nights of VIIRS hot spots: steady site / new candidate / fire-like (free, top 5) |
+| `flare_nights_sites` | Persistent-site list with status new/up/down/quiet, CSV (Pro) |
+| `flare_nights_site` | One site's monthly flare nights and FRP vs normal (Pro) |
+| `flare_nights_changes` | Monthly new-site / back / gone-quiet report (Pro) |
+| `flare_nights_cell` | One 5 km cell: monthly flare nights + FRP since 2012 vs normal (Pro) |
+| `flare_nights_area` | Area or all-Alberta monthly roll-up (Pro) |
+| `flare_nights_grid` | Every cell in a bbox (≤2,500): a month or a year (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1441,6 +1441,68 @@ server.tool(
   'Alberta Cold-Calm Wind Drought Hours, fleet-wide: by month since 2010, the share of Alberta and of the southern wind belt (Pincher Creek–Medicine Hat) that was calm, the hours when >=80% of the belt was calm at once and the longest such run; or, with from (YYYY-MM-DD), hourly shares for up to 31 days (e.g. the Jan 2024 grid alert). For AESO pool traders and portfolio shape risk. Needs a Wind Drought Hours Pro key.' + WIND_NOTE,
   { from: z.string().optional().describe('YYYY-MM-DD for the hourly view'), days: z.number().int().min(1).max(31).optional().describe('Hourly window length (default 7)') },
   async (a) => stormCall('province', a, 'wind-drought')
+);
+
+// ── Alberta Gas Flare Nights (driftwest.xyz/flare-nights.html) ──
+const FLARE_LOC = {
+  lat: z.number().optional().describe('Latitude (49 to 60)'),
+  lon: z.number().optional().describe('Longitude (-120 to -110)'),
+  cell: z.number().int().optional().describe('Or a 0.05° cell id from an earlier answer')
+};
+const FLARE_NOTE = ' Flare night = a NASA VIIRS 375 m night pass saw a heat source in the 5 km cell AND the cell passes a year-round steadiness test (hits in >=4 months, in both May–Sep and Nov–Mar), so wildfires and brush-pile burning are filtered out. FRP = summed fire radiative power (MW), a brightness index. Normal = same calendar month 2013–2025. VISIBLE flare nights only: small/enclosed flares and cloudy nights are missed; not gas volumes or emissions. Source: NASA FIRMS (S-NPP archive, NOAA-20 NRT live, provisional).';
+server.tool(
+  'flare_nights_point',
+  'Alberta Gas Flare Nights: for a lat/lon, steady flare / industrial heat-source sites within a radius (status new/up/down/quiet/steady, flare nights and FRP over 12 months vs normal, last night seen) plus this cell\'s latest year vs normal. For gas-to-power, data-centre and bitcoin-mining developers hunting flared or stranded gas, midstream gatherers, flare-capture vendors, royalty owners and methane/ESG analysts. Free without a key (20 lookups/day).' + FLARE_NOTE,
+  { ...FLARE_LOC, radius_km: z.number().min(0).max(25).optional().describe('Site search radius (default 5)') },
+  async (a) => stormCall('point', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_areas',
+  'Alberta Gas Flare Nights: 19 named Alberta areas (Montney, Fox Creek/Kaybob, Deep Basin, oil sands mining and in-situ, Industrial Heartland, Cold Lake …) with steady sites, flare nights and FRP over the last full year vs normal. Free without a key.' + FLARE_NOTE,
+  {},
+  async () => stormCall('areas', {}, 'flare-nights')
+);
+server.tool(
+  'flare_nights_live',
+  'Alberta Gas Flare Nights live: every hot cell-night in Alberta over the last 7 nights (NOAA-20 VIIRS NRT), tagged steady site / unclassified (new flare candidate, brush pile or fire) / fire-like. Free shows counts + top 5 rows; a Gas Flare Nights Pro key returns all rows.' + FLARE_NOTE,
+  {},
+  async () => stormCall('live', {}, 'flare-nights')
+);
+server.tool(
+  'flare_nights_sites',
+  'Alberta Gas Flare Nights: the full persistent-site list (groups of steady cells) with nearest place, area, first steady month, last night seen, status (new/up/down/quiet/steady), flare nights and FRP over 12 months vs normal and vs the 12 months before. Filter by area or status; CSV available. Needs a Gas Flare Nights Pro key (DRIFTWEST_STORM_KEY).' + FLARE_NOTE,
+  { area: z.string().optional().describe('Area id or name, e.g. "montney"'), status: z.enum(['new', 'up', 'down', 'quiet', 'steady']).optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('sites', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_site',
+  'Alberta Gas Flare Nights: one site (id from flare_nights_sites) with its monthly flare nights and FRP vs normal. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
+  { id: z.number().int().describe('Site id'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM') },
+  async (a) => stormCall('site', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_changes',
+  'Alberta Gas Flare Nights change report: by month, cells that became NEW steady sites (nothing steady nearby in the previous 2 years), came BACK after a year off, or went QUIET (no night for 3 fully covered months after >= 6 nights a year). The sales list for flare-capture and gas-to-power. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
+  { from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), change: z.enum(['new', 'back', 'quiet']).optional(), area: z.string().optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('changes', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_cell',
+  'Alberta Gas Flare Nights: monthly series for one 5 km cell since 2012: flare nights, FRP, raw and fire-like nights, steady flag, each vs that month\'s normal. Use flare_nights_history for yearly totals. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
+  { ...FLARE_LOC, from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('cell', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_area',
+  'Alberta Gas Flare Nights: monthly roll-up for a named area, or all of Alberta (area="all"): steady cells, flare nights and FRP vs normal. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
+  { area: z.string().describe('Area id or name, or "all"'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('area', a, 'flare-nights')
+);
+server.tool(
+  'flare_nights_grid',
+  'Alberta Gas Flare Nights: every cell in a bounding box (up to 2,500) with flare nights and FRP for a month or a year vs normal. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "54,-119.5,55.5,-116.5" (Montney/Kaybob)'), month: z.string().optional().describe('YYYY-MM (default the reference month)'), year: z.number().int().optional().describe('Or a whole year') },
+  async (a) => stormCall('grid', a, 'flare-nights')
 );
 
 // ── Resources ──
