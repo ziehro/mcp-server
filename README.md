@@ -319,4 +319,4 @@ Data is provided best effort, without an uptime guarantee: see [data feed terms]
 
 ## License
 
-MIT
+MIT, see [LICENSE](LICENSE). This covers the client code only, not the data served by the DriftWest API.
