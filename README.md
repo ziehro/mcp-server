@@ -4,7 +4,13 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **135 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C) and Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **135 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C) and Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+
+## Try it on Glama
+
+[![ziehro/mcp-server MCP server](https://glama.ai/mcp/servers/ziehro/mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/ziehro/mcp-server)
+
+The [Glama listing](https://glama.ai/mcp/servers/ziehro/mcp-server) lets you browse every tool, check the server's quality score, and test it online in [MCP Inspector](https://glama.ai/mcp/inspector) before installing.
 
 ## Quick Setup
 
