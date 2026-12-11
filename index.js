@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1503,6 +1503,51 @@ server.tool(
   'Alberta Gas Flare Nights: every cell in a bounding box (up to 2,500) with flare nights and FRP for a month or a year vs normal. Needs a Gas Flare Nights Pro key.' + FLARE_NOTE,
   { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "54,-119.5,55.5,-116.5" (Montney/Kaybob)'), month: z.string().optional().describe('YYYY-MM (default the reference month)'), year: z.number().int().optional().describe('Or a whole year') },
   async (a) => stormCall('grid', a, 'flare-nights')
+);
+
+// ── Alberta Frost-Thaw Haul Index (driftwest.xyz/frost-thaw.html) ──
+const FROST_LOC = {
+  town: z.string().optional().describe('Alberta town name, e.g. "Red Deer"'),
+  lat: z.number().optional().describe('Latitude (49 to 60)'),
+  lon: z.number().optional().describe('Longitude (-120 to -110)'),
+  cell: z.number().int().optional().describe('Or a 0.25° cell id from an earlier answer')
+};
+const FROST_NOTE = ' Per ~25 km Alberta cell. Thaw index = MnDOT-style cumulative degree-days above -1.7 °C from Feb 1 (cold days pull it down, never below 0); freezing index = degree-days below 0 °C since Oct 1; above-zero run = days in a row with the high > 0 °C; freeze-thaw day = high > 0 and low < 0. Haul signal = thaw index >= 40 °C-days, the rule that best matched 18 posted Alberta spring bans 2021–2026 (mean error ~14 d, ~18 d out of sample). A THAW SIGNAL, NOT A BAN PREDICTION: follow posted road bans. Normal = 2010–2025. Sources: Copernicus ERA5 (2010 → ~3 months ago) + ECCC RDPS model and ECCC stations (current season; source per day labelled) + RDPS 3-day outlook.';
+server.tool(
+  'frost_thaw_point',
+  'Alberta Frost-Thaw Haul Index for one place: this season so far (freezing index vs normal for the date, thaw index, above-zero run, freeze-thaw days), when the haul signal / MnDOT trigger / 7-day above-zero run fired or are forecast vs the normal date and 1-in-10 range, a 3-day RDPS outlook and last spring. For heavy haulers, oilfield rig movers, logging and aggregate contractors, ag-input dealers and county road departments timing spring road bans. Free without a key (20 lookups/day).' + FROST_NOTE,
+  FROST_LOC,
+  async (a) => stormCall('point', a, 'frost-thaw')
+);
+server.tool(
+  'frost_thaw_towns',
+  'Alberta Frost-Thaw Haul Index: every Alberta town with this season\'s freezing index (% of normal), thaw index, above-zero run, freeze-thaw days and haul signal vs its normal date. Free without a key.' + FROST_NOTE,
+  { min_pop: z.number().int().optional().describe('Only towns with at least this population'), sort: z.enum(['freezing', 'thaw', 'run', 'population']).optional() },
+  async (a) => stormCall('towns', a, 'frost-thaw')
+);
+server.tool(
+  'frost_thaw_zones',
+  'Alberta Frost-Thaw Haul Index by zone (south < 51 N, central to ~Township 58, north, all Alberta): share of cells past the haul signal now and in the 3-day outlook, median freezing / thaw index vs normal, and each zone\'s median signal dates every spring since 2010. Free without a key.' + FROST_NOTE,
+  {},
+  async () => stormCall('zones', {}, 'frost-thaw')
+);
+server.tool(
+  'frost_thaw_season',
+  'Alberta Frost-Thaw Haul Index: every spring since 2010 for one place (haul signal, MnDOT trigger and 7-day run dates, freezing index, freeze-thaw days, thaw index on Mar 31 / Apr 30) plus normals and the earliest / latest years. Needs a Frost-Thaw Pro key (DRIFTWEST_STORM_KEY).' + FROST_NOTE,
+  FROST_LOC,
+  async (a) => stormCall('season', a, 'frost-thaw')
+);
+server.tool(
+  'frost_thaw_grid',
+  'Alberta Frost-Thaw Haul Index: every 0.25° cell in a bounding box (up to 2,500) with this season\'s state and haul signal (default) or any past season\'s signal dates and totals; CSV available. Needs a Frost-Thaw Pro key.' + FROST_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "52,-115,54,-112"'), season: z.string().optional().describe('Spring year, e.g. "2026" or "2025/26" (default the current season)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('grid', a, 'frost-thaw')
+);
+server.tool(
+  'frost_thaw_outlook',
+  'Alberta Frost-Thaw Haul Index outlook: next ~3 days from the ECCC RDPS model for a place or bbox: daily lows/highs, freeze-thaw days, above-zero days and any signal (haul, MnDOT, 7-day run) forecast to fire. Needs a Frost-Thaw Pro key.' + FROST_NOTE,
+  { ...FROST_LOC, bbox: z.string().optional().describe('Or lat0,lon0,lat1,lon1') },
+  async (a) => stormCall('outlook', a, 'frost-thaw')
 );
 
 // ── Resources ──

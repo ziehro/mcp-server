@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **135 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C) and Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **141 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet) and the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Try it on Glama
 
@@ -101,6 +101,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Western Canada Snow-Cover Days](https://driftwest.xyz/snow-days.html) | Per 4 km BC + Alberta land cell: snow on the ground today, streak, season-to-date and monthly snow-cover days vs the 2004/05–2024/25 normal, snow-free stretches (NOAA/USNIC IMS). Not snowfall or snowpack | 2004– | $29/mo |
 | [BC Floodplain Radar Flood Days](https://driftwest.xyz/flood-days.html) | Per 100 m valley-floor cell in 15 southern BC floodplains (Fraser Valley, Sumas Prairie, Squamish, Merritt, Princeton, Grand Forks...): days seen under water by Sentinel-1 radar by month/season/year vs the 2017–2025 normal, flood events with max extent, gauge peaks and rain. Parcels and corridors. Observed flood days only | 2017– | $49/mo |
 | [Salish Sea Storm-Surge Days](https://driftwest.xyz/storm-surge.html) | Storm-surge days (30 cm+ over the predicted tide) and high-water days (30 cm+ over MHHW) per month and storm season at 11 open NOAA tide gauges ringing the BC coast vs the 1996–2025 normal, peaks, hourly surge and a 400-day king-tide calendar. Past water levels, not a flood warning | 1996– | $29/mo, or $39/mo with Sea Days or Marine Heat |
+| [Alberta Frost-Thaw Haul Index](https://driftwest.xyz/frost-thaw.html) | Per ~25 km Alberta cell: thaw index (MnDOT-style, from Feb 1), winter freezing index, above-zero runs and freeze-thaw days vs the 2010–2025 normal, plus a haul signal checked against posted spring road bans. ERA5 history + live ECCC RDPS/stations + 3-day outlook | 2010– | $29/mo, or $39/mo with Snow-Cover Days |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -234,6 +235,16 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `flare_nights_cell` | One 5 km cell: monthly flare nights + FRP since 2012 vs normal (Pro) |
 | `flare_nights_area` | Area or all-Alberta monthly roll-up (Pro) |
 | `flare_nights_grid` | Every cell in a bbox (≤2,500): a month or a year (Pro) |
+
+### Alberta Frost-Thaw Haul Index
+| Tool | Description |
+|------|-------------|
+| `frost_thaw_point` | One place: season so far, haul signal / MnDOT / 7-day run vs normal, 3-day outlook (free) |
+| `frost_thaw_towns` | Every Alberta town: freezing index % of normal, thaw index, haul signal (free) |
+| `frost_thaw_zones` | South / central / north: % of cells past the haul signal now + every spring since 2010 (free) |
+| `frost_thaw_season` | Every spring since 2010 at a place, with normals and extremes (Pro) |
+| `frost_thaw_grid` | 0.25° cells in a bbox: now or any past season, CSV (Pro) |
+| `frost_thaw_outlook` | 3-day RDPS outlook for a place or bbox: freeze-thaw days, signals forecast (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

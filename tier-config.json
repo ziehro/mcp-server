@@ -1,7 +1,7 @@
 {
   "tiers": {
     "free": {
-      "description": "Free tier \u2014 11 core tools for environmental monitoring and EMF mystery",
+      "description": "Free tier — 11 core tools for environmental monitoring and EMF mystery",
       "tools": [
         "emf_latest",
         "emf_stats",
@@ -108,11 +108,17 @@
         "flare_nights_changes",
         "flare_nights_cell",
         "flare_nights_area",
-        "flare_nights_grid"
+        "flare_nights_grid",
+        "frost_thaw_point",
+        "frost_thaw_towns",
+        "frost_thaw_zones",
+        "frost_thaw_season",
+        "frost_thaw_grid",
+        "frost_thaw_outlook"
       ]
     },
     "pro": {
-      "description": "DriftWest Pro ($19/mo) \u2014 All 40 tools including deep analysis, comparisons, and full mystery game",
+      "description": "DriftWest Pro ($19/mo) — All 40 tools including deep analysis, comparisons, and full mystery game",
       "price": "$19/month",
       "upgrade_url": "https://driftwest.xyz/mcp-pro.html"
     }
