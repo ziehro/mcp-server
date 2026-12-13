@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **149 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) and Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **155 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings) and the Alberta crop yield nowcast (wheat, canola and barley bu/ac by StatCan region from Sentinel-2 greenness, months before StatCan), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Try it on Glama
 
@@ -103,6 +103,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Salish Sea Storm-Surge Days](https://driftwest.xyz/storm-surge.html) | Storm-surge days (30 cm+ over the predicted tide) and high-water days (30 cm+ over MHHW) per month and storm season at 11 open NOAA tide gauges ringing the BC coast vs the 1996–2025 normal, peaks, hourly surge and a 400-day king-tide calendar. Past water levels, not a flood warning | 1996– | $29/mo, or $39/mo with Sea Days or Marine Heat |
 | [Alberta Frost-Thaw Haul Index](https://driftwest.xyz/frost-thaw.html) | Per ~25 km Alberta cell: thaw index (MnDOT-style, from Feb 1), winter freezing index, above-zero runs and freeze-thaw days vs the 2010–2025 normal, plus a haul signal checked against posted spring road bans. ERA5 history + live ECCC RDPS/stations + 3-day outlook | 2010– | $29/mo, or $39/mo with Snow-Cover Days |
 | [Western Canada Gas Egress Squeeze Days](https://driftwest.xyz/egress-squeeze.html) | Per gas key point (NGTL East/West Gate, oil sands Kirby/Liege, Alliance, Foothills, Westcoast, TC Mainline): days at ≥95% of reported capacity, utilization and spare capacity vs the 2016–2025 normal, runs of full days, rankings. CER filings, quarterly | 2006– | $49/mo |
+| [Alberta Crop Yield Nowcast](https://driftwest.xyz/crop-yield.html) | Expected wheat, canola and barley yield (bu/ac) and % vs the 2000–2025 normal for Alberta's 8 StatCan Small Area Data Regions from Sentinel-2 field greenness, every 5 days Jun 20 – Aug 29, with a ± leave-one-out error, backtests vs StatCan and StatCan regional yields since 1976 | 2018– | $49/mo, or $79/mo with Field Greenness |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -258,6 +259,16 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `egress_squeeze_runs` | Every run of full days in a row (Pro) |
 | `egress_squeeze_rank` | All points ranked for a month, quarter or year (Pro) |
 | `egress_squeeze_spare` | Spare room at the export gates by month vs normal (Pro) |
+
+### Alberta Crop Yield Nowcast
+| Tool | Description |
+|------|-------------|
+| `crop_yield_regions` | This season's wheat / canola / barley nowcast for all 8 StatCan regions, ± and % vs normal (free) |
+| `crop_yield_region` | One region (or township / lat-lon): nowcast, range, normal, fit quality (free) |
+| `crop_yield_season` | The nowcast path cut by cut through any season since 2018, CSV (Pro) |
+| `crop_yield_history` | Every season vs StatCan with the leave-one-out backtest, CSV (Pro) |
+| `crop_yield_fits` | Skill by region, crop and cutoff date (Pro) |
+| `crop_yield_yields` | StatCan regional yields, acres and production since 1976, CSV (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

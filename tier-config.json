@@ -122,7 +122,13 @@
         "egress_squeeze_days",
         "egress_squeeze_runs",
         "egress_squeeze_rank",
-        "egress_squeeze_spare"
+        "egress_squeeze_spare",
+        "crop_yield_regions",
+        "crop_yield_region",
+        "crop_yield_season",
+        "crop_yield_history",
+        "crop_yield_fits",
+        "crop_yield_yields"
       ]
     },
     "pro": {

@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1600,6 +1600,52 @@ server.tool(
   'Western Canada Gas Egress Squeeze Days: monthly mean spare capacity at each headline export gate and oil sands delivery point, plus a summed index vs normal, for a range (default the last 24 months of data). Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
   { from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), year: z.number().int().optional(), format: z.enum(['json', 'csv']).optional() },
   async (a) => stormCall('spare', a, 'egress-squeeze')
+);
+
+// ── Alberta Crop Yield Nowcast (driftwest.xyz/crop-yield.html) ──
+const CROP_REGION = {
+  region: z.string().optional().describe('StatCan Small Area Data Region: "10" (CAR 1 south-east), "20" (CAR 2 south: Lethbridge/Vulcan/Strathmore), "30" (CAR 3 south-west), "40" (CAR 4A), "41" (CAR 4B), "50" (CAR 5 central), "60" (CAR 6 north-central), "70" (CAR 7 Peace), "0" = Alberta; or "car2" etc.'),
+  township: z.string().optional().describe('Alternative to region: an ATS township "24-24-W4" or LLD "SE-12-24-24-W4"; we look up its region'),
+  lat: z.number().optional().describe('Alternative to region: latitude'),
+  lon: z.number().optional().describe('Alternative to region: longitude'),
+};
+const CROP_CROP = { crop: z.enum(['wheat', 'canola', 'barley']).optional().describe('Default: all three') };
+const CROP_NOTE = ' Nowcast = straight-line fit of Statistics Canada regional yield (table 32-10-0002) on the region\'s mean June-to-cutoff Sentinel-2 field NDVI over ~20 sample townships (quarter sections, cloud-masked, trees/water masked), one fit per region, crop and 5-day cutoff (Jun 20 - Aug 29), 2018 onward. Every number carries a +- leave-one-out error and a fit quality (good/fair/weak). Normal = StatCan mean 2000-2025. Greenness cannot tell crops apart, so canola and barley fits are weaker; an odd year (late hail, frost, wet harvest) can still fool it. Not a StatCan estimate. Adapted from Statistics Canada, Table 32-10-0002-01; this does not constitute an endorsement by Statistics Canada. Contains modified Copernicus Sentinel data.';
+server.tool(
+  'crop_yield_regions',
+  'Alberta Crop Yield Nowcast: this season\'s expected wheat, canola and barley yield (bu/ac, +- error, % vs normal, fit quality) for every one of Alberta\'s 8 StatCan Small Area Data Regions, months before StatCan\'s regional numbers (out the following February). For grain buyers and elevator managers setting basis by region, ag lenders and farmland appraisers, crop input retailers, crop insurers and grain marketing advisors. Free without a key.' + CROP_NOTE,
+  {},
+  async (a) => stormCall('regions', a, 'crop-yield')
+);
+server.tool(
+  'crop_yield_region',
+  'Alberta Crop Yield Nowcast for one region (by region number, township, LLD or lat/lon): latest wheat, canola and barley nowcast in bu/ac and kg/ha with the +- range, normal, % vs normal, the greenness index and the fit (seasons, r, error, quality). Free without a key.' + CROP_NOTE,
+  { ...CROP_REGION, ...CROP_CROP },
+  async (a) => stormCall('region', a, 'crop-yield')
+);
+server.tool(
+  'crop_yield_season',
+  'Alberta Crop Yield Nowcast: the nowcast path through one season, every 5-day cutoff from Jun 20 to Aug 29, for any year since 2018 (shows how a drought or a late recovery showed up week by week), with StatCan\'s published yield for past years. CSV available. Needs a Crop Yield Pro key (DRIFTWEST_STORM_KEY).' + CROP_NOTE,
+  { ...CROP_REGION, ...CROP_CROP, year: z.number().int().optional().describe('Season (default the current/latest)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('season', a, 'crop-yield')
+);
+server.tool(
+  'crop_yield_history',
+  'Alberta Crop Yield Nowcast: every season at one cutoff vs what StatCan later published, with the leave-one-out backtest (each year predicted by a fit that never saw it) and the miss in bu/ac. Use cut="07-15" to see how good a mid-July call was. CSV available. Needs a Crop Yield Pro key.' + CROP_NOTE,
+  { ...CROP_REGION, ...CROP_CROP, cut: z.string().optional().describe('Cutoff MM-DD (default 08-29, the final)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('history', a, 'crop-yield')
+);
+server.tool(
+  'crop_yield_fits',
+  'Alberta Crop Yield Nowcast: model skill by region, crop and cutoff date (seasons used, r, leave-one-out error in bu/ac, normal, quality, intercept and slope), i.e. how early in the season each regional nowcast becomes useful. CSV available. Needs a Crop Yield Pro key.' + CROP_NOTE,
+  { ...CROP_REGION, ...CROP_CROP, format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('fits', a, 'crop-yield')
+);
+server.tool(
+  'crop_yield_yields',
+  'Alberta Crop Yield Nowcast: Statistics Canada regional field crop yields for Alberta\'s 8 Small Area Data Regions and the province since 1976 (wheat all/spring/durum, canola, barley, oats: bu/ac, kg/ha, harvested and seeded acres, production). CSV available. Needs a Crop Yield Pro key.' + CROP_NOTE,
+  { ...CROP_REGION, crop: z.enum(['wheat', 'wheat_spring', 'wheat_durum', 'canola', 'barley', 'oats']).optional(), from: z.number().int().optional().describe('First year (default 2000, min 1976)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('yields', a, 'crop-yield')
 );
 
 // ── Resources ──
