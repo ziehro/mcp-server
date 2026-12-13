@@ -114,7 +114,15 @@
         "frost_thaw_zones",
         "frost_thaw_season",
         "frost_thaw_grid",
-        "frost_thaw_outlook"
+        "frost_thaw_outlook",
+        "egress_squeeze_points",
+        "egress_squeeze_point",
+        "egress_squeeze_months",
+        "egress_squeeze_years",
+        "egress_squeeze_days",
+        "egress_squeeze_runs",
+        "egress_squeeze_rank",
+        "egress_squeeze_spare"
       ]
     },
     "pro": {

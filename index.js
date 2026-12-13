@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1548,6 +1548,58 @@ server.tool(
   'Alberta Frost-Thaw Haul Index outlook: next ~3 days from the ECCC RDPS model for a place or bbox: daily lows/highs, freeze-thaw days, above-zero days and any signal (haul, MnDOT, 7-day run) forecast to fire. Needs a Frost-Thaw Pro key.' + FROST_NOTE,
   { ...FROST_LOC, bbox: z.string().optional().describe('Or lat0,lon0,lat1,lon1') },
   async (a) => stormCall('outlook', a, 'frost-thaw')
+);
+
+// ── Western Canada Gas Egress Squeeze Days (driftwest.xyz/egress-squeeze.html) ──
+const EGRESS_ID = { id: z.string().describe('Key point id from egress_squeeze_points, e.g. "ngtl-east-gate", "ngtl-west-gate", "ngtl-osda-kirby", "alliance-border", "foothills-kingsgate", "westcoast-huntingdon-export", "mainline-prairies" (partial names like "kirby" work)') };
+const EGRESS_NOTE = ' Full day = throughput >= 95% of the capacity the pipeline company reported to the Canada Energy Regulator for that key point and day; utilization = throughput / capacity (can pass 100%); spare capacity = capacity - throughput in 1000 m3/d (x0.0353 = MMcf/d). Normal = same calendar month 2016-2025. 39 key points on NGTL, Alliance, Foothills, Westcoast and the TC Mainline, daily from 2006. CER publishes quarterly with a ~2-3 month lag: a planning and benchmark feed, not a trading signal, and it does not show nominations, curtailments or prices. Contains information licensed under the Open Government Licence - Canada (CER).';
+server.tool(
+  'egress_squeeze_points',
+  'Western Canada Gas Egress Squeeze Days: every gas export gate and key point (NGTL East Gate / West Gate, oil sands delivery Kirby / Liege, Alliance border, Foothills Kingsgate / Monchy, Westcoast Huntingdon, TC Mainline) with full days, utilization and spare capacity over the last 3 months of data vs normal, plus any run of full days still going. For gas-to-power and data-centre developers picking an NGTL zone, producers and marketers sizing AECO discount risk, egress project developers and energy analysts. Free without a key.' + EGRESS_NOTE,
+  { role: z.string().optional().describe('Filter by role prefix: "export", "oil sands", "internal", "downstream"'), system: z.enum(['ngtl', 'alliance', 'foothills', 'westcoast', 'mainline']).optional() },
+  async (a) => stormCall('points', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_point',
+  'Western Canada Gas Egress Squeeze Days for one key point: the last 6 months (full days, utilization, spare capacity, longest run vs normal), year to date vs the same months last year, and the current run of full days. Free without a key.' + EGRESS_NOTE,
+  EGRESS_ID,
+  async (a) => stormCall('point', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_months',
+  'Western Canada Gas Egress Squeeze Days: monthly series for one key point over any range back to 2006 (full days, capacity days, utilization, capacity, throughput, mean and minimum spare capacity, longest run, each vs normal); CSV available. Needs an Egress Squeeze Pro key (DRIFTWEST_STORM_KEY).' + EGRESS_NOTE,
+  { ...EGRESS_ID, from: z.string().optional().describe('YYYY-MM (default 24 months back)'), to: z.string().optional().describe('YYYY-MM'), year: z.number().int().optional(), quarter: z.string().optional().describe('e.g. "2026-Q1"'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('months', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_years',
+  'Western Canada Gas Egress Squeeze Days: every year since 2006 for one key point (full days, utilization, spare capacity, longest run of full days with dates) plus the normal year. Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
+  { ...EGRESS_ID, format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('years', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_days',
+  'Western Canada Gas Egress Squeeze Days: day-by-day reported capacity, throughput, utilization, spare capacity and full-day flag for one key point (up to 366 days per call, default the last 90 days of data). Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
+  { ...EGRESS_ID, from: z.string().optional().describe('YYYY-MM-DD'), to: z.string().optional().describe('YYYY-MM-DD'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('days', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_runs',
+  'Western Canada Gas Egress Squeeze Days: every run of consecutive full days at one key point since 2006 (start, end, length), the longest, and any run still going at the end of the data. Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
+  { ...EGRESS_ID, min_days: z.number().int().optional().describe('Shortest run to list (default 7)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('runs', a, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_rank',
+  'Western Canada Gas Egress Squeeze Days: all key points ranked by share of full days for a month, quarter, year or range, with utilization and spare capacity vs normal. Downstream TC Mainline points (Ontario/Quebec) are left out unless all=true. Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
+  { month: z.string().optional().describe('YYYY-MM'), quarter: z.string().optional().describe('e.g. "2026-Q1"'), year: z.number().int().optional(), from: z.string().optional(), to: z.string().optional(), role: z.string().optional().describe('Role prefix, e.g. "export"'), all: z.boolean().optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('rank', { ...a, all: a.all ? 1 : undefined }, 'egress-squeeze')
+);
+server.tool(
+  'egress_squeeze_spare',
+  'Western Canada Gas Egress Squeeze Days: monthly mean spare capacity at each headline export gate and oil sands delivery point, plus a summed index vs normal, for a range (default the last 24 months of data). Needs an Egress Squeeze Pro key.' + EGRESS_NOTE,
+  { from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), year: z.number().int().optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('spare', a, 'egress-squeeze')
 );
 
 // ── Resources ──
