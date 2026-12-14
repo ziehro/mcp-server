@@ -128,7 +128,17 @@
         "crop_yield_season",
         "crop_yield_history",
         "crop_yield_fits",
-        "crop_yield_yields"
+        "crop_yield_yields",
+        "rain_days_point",
+        "rain_days_now",
+        "rain_days_storms",
+        "rain_days_places",
+        "rain_days_cell",
+        "rain_days_days",
+        "rain_days_history",
+        "rain_days_normals",
+        "rain_days_sites",
+        "rain_days_grid"
       ]
     },
     "pro": {

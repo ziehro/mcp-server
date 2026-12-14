@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1646,6 +1646,75 @@ server.tool(
   'Alberta Crop Yield Nowcast: Statistics Canada regional field crop yields for Alberta\'s 8 Small Area Data Regions and the province since 1976 (wheat all/spring/durum, canola, barley, oats: bu/ac, kg/ha, harvested and seeded acres, production). CSV available. Needs a Crop Yield Pro key.' + CROP_NOTE,
   { ...CROP_REGION, crop: z.enum(['wheat', 'wheat_spring', 'wheat_durum', 'canola', 'barley', 'oats']).optional(), from: z.number().int().optional().describe('First year (default 2000, min 1976)'), format: z.enum(['json', 'csv']).optional() },
   async (a) => stormCall('yields', a, 'crop-yield')
+);
+
+// ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
+const RAIN_LOC = {
+  lat: z.number().optional().describe('Latitude, 48.0 to 60.0 (BC)'),
+  lon: z.number().optional().describe('Longitude, -139.5 to -113.5 (BC)'),
+  place: z.string().optional().describe('Alternative to lat/lon: a town from rain_days_places, e.g. "Squamish", "Hope", "Tofino", "Sumas Prairie"'),
+  cell: z.number().int().optional().describe('Alternative: 0.05° cell id'),
+};
+const RAIN_NOTE = ' Daily rain = ECCC RDPA/CaPA 24 h analysis (10 km, 12Z-12Z, day labelled by its start date) on a 0.05° BC grid (~5 km cells), archived daily since 2026-11-07 (prelim ~08 MT, final ~13 MT). Heavy day >=50 mm, very heavy >=100 mm, rain year Oct 1 - Sep 30. Percentile and 1-in-N-year return periods vs Copernicus ERA5 1991-2020 normals at the 0.25° parent cell, rescaled per cell by a calibration factor k (method given; rough until a season of RDPA/ERA5 overlap, ~Mar 2027). History, normals and site status only: NOT a forecast or warning (use Environment Canada for warnings). Data Source: Environment and Climate Change Canada. Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible for any use made of it.';
+server.tool(
+  'rain_days_point',
+  'BC Atmospheric-River Rain Days: for the ~5 km cell at a BC lat/lon (or town), the latest day\'s 24 h and 72 h rain with its percentile and 1-in-N-year rarity, this rain year so far (total, days >=50 mm and >=100 mm, max 24 h and 72 h, % of normal), the last 7 days, and the cell\'s 1-in-2/5/10/20/50/100-year 24 h and 72 h rain levels. For highway and rail crews staging before 100 mm days, restoration firms, property insurers and brokers, forest road crews. Free without a key (20 lookups/day).' + RAIN_NOTE,
+  RAIN_LOC,
+  async (a) => stormCall('point', a, 'rain-days')
+);
+server.tool(
+  'rain_days_now',
+  'BC Atmospheric-River Rain Days: the latest rain day across BC: how many of BC\'s 52,838 cells got >=50 mm and >=100 mm, whether it was a storm day (>=500 cells >=50 mm), the wettest cell and where, the wettest towns, and the last 14 days. Free without a key.' + RAIN_NOTE,
+  {},
+  async (a) => stormCall('now', a, 'rain-days')
+);
+server.tool(
+  'rain_days_storms',
+  'BC Atmospheric-River Rain Days: every atmospheric-river storm in the archive (runs of days with >=500 BC cells >=50 mm): dates, peak day, cells >=50 / >=100 mm, max 24 h and 72 h with location. Free without a key.' + RAIN_NOTE,
+  {},
+  async (a) => stormCall('storms', a, 'rain-days')
+);
+server.tool(
+  'rain_days_places',
+  'BC Atmospheric-River Rain Days: ~48 BC towns and passes (Tofino, Squamish, Hope, Abbotsford, Sumas Prairie, Merritt, Coquihalla Summit...) with this rain year\'s total, heavy days, max 24 h and 72 h, and the latest day. Free without a key.' + RAIN_NOTE,
+  {},
+  async (a) => stormCall('places', a, 'rain-days')
+);
+server.tool(
+  'rain_days_cell',
+  'BC Atmospheric-River Rain Days: full detail for one cell: latest day, rain year to date vs normal, every RDPA rain year held, and 1-in-N rain levels. Needs a Rain Days Pro key (DRIFTWEST_STORM_KEY).' + RAIN_NOTE,
+  RAIN_LOC,
+  async (a) => stormCall('cell', a, 'rain-days')
+);
+server.tool(
+  'rain_days_days',
+  'BC Atmospheric-River Rain Days: daily series for one cell (from/to, default the whole archive): 24 h and 72 h rain, source (prelim/final), percentile, 24 h and 72 h return period, rarity label. Needs a Rain Days Pro key.' + RAIN_NOTE,
+  { ...RAIN_LOC, from: z.string().optional().describe('YYYY-MM-DD'), to: z.string().optional().describe('YYYY-MM-DD') },
+  async (a) => stormCall('days', a, 'rain-days')
+);
+server.tool(
+  'rain_days_history',
+  'BC Atmospheric-River Rain Days: every rain year since 1991 for one cell from ERA5 (rescaled to the cell): total, days >=50 / >=100 mm, max 24 h and 72 h with dates, plus the RDPA years. ERA5 smooths peaks, so compare rarity, not raw counts. Needs a Rain Days Pro key.' + RAIN_NOTE,
+  RAIN_LOC,
+  async (a) => stormCall('history', a, 'rain-days')
+);
+server.tool(
+  'rain_days_normals',
+  'BC Atmospheric-River Rain Days: 1991-2020 normals for one cell: mean rain year and Oct-Mar totals, monthly mean, daily-rain percentiles by month (p50..p99.9), wettest ERA5 day, and 1-in-2..1-in-100-year 24 h and 72 h levels. Needs a Rain Days Pro key.' + RAIN_NOTE,
+  RAIN_LOC,
+  async (a) => stormCall('normals', a, 'rain-days')
+);
+server.tool(
+  'rain_days_sites',
+  'BC Atmospheric-River Rain Days: status of up to 100 sites (culverts, rail cuts, stores, insured properties) on one day: 24 h and 72 h rain, percentile, return periods, and alert=true when either passes the site\'s 1-in-N level (alert_years, default 10). Needs a Rain Days Pro key.' + RAIN_NOTE,
+  { points: z.string().describe('"lat,lon;lat,lon;..." up to 100'), day: z.string().optional().describe('YYYY-MM-DD (default latest)'), alert_years: z.number().optional().describe('Return period for alert, 2-100 (default 10)') },
+  async (a) => stormCall('sites', a, 'rain-days')
+);
+server.tool(
+  'rain_days_grid',
+  'BC Atmospheric-River Rain Days: every cell in a box (<=2,500 cells): rain on one day (day=YYYY-MM-DD) or rain-year stats (total, heavy days, max 24 h and 72 h). Needs a Rain Days Pro key.' + RAIN_NOTE,
+  { lat1: z.number(), lon1: z.number(), lat2: z.number(), lon2: z.number(), day: z.string().optional().describe('YYYY-MM-DD; omit for rain-year stats'), season: z.number().int().optional().describe('Rain year start (2026 = Oct 2026 - Sep 2027)') },
+  async (a) => stormCall('grid', a, 'rain-days')
 );
 
 // ── Resources ──
