@@ -175,7 +175,7 @@ Environmental, Data, Science, Monitoring
 
 **Author:**
 ```
-DriftWest Labs
+Nimpact Environmental Ltd
 ```
 
 **License:**
@@ -302,7 +302,7 @@ https://github.com/driftwest/mcp-server
 
 **Author:**
 ```
-DriftWest Labs <info@driftwest.xyz>
+Nimpact Environmental Ltd <info@driftwest.xyz>
 ```
 
 **License:**
