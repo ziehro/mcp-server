@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **165 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings) the Alberta crop yield nowcast (wheat, canola and barley bu/ac by StatCan region from Sentinel-2 greenness, months before StatCan) and BC atmospheric-river rain days (days of 50 mm and 100 mm rain per 5 km cell, 72 h totals, percentile and 1-in-N years vs 1991–2020), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **175 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings) the Alberta crop yield nowcast (wheat, canola and barley bu/ac by StatCan region from Sentinel-2 greenness, months before StatCan) and BC atmospheric-river rain days (days of 50 mm and 100 mm rain per 5 km cell, 72 h totals, percentile and 1-in-N years vs 1991–2020) and prairie grain delivery pace (crop-year-to-date deliveries, elevator stocks, weeks of cover and port terminal stocks by province and crop as % of normal, from Canadian Grain Commission weekly stats), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Try it on Glama
 
@@ -284,6 +284,22 @@ The feeds are built and run by an automated pipeline (code written with AI help)
 | `rain_days_normals` | 1991–2020 normals, monthly percentiles, 1-in-N levels (Pro) |
 | `rain_days_sites` | Up to 100 sites with 1-in-N alerts (Pro) |
 | `rain_days_grid` | Every cell in a box, one day or rain-year stats (Pro) |
+
+### Prairie Grain Delivery Pace
+Contains information licensed under the Open Government Licence - Canada (Canadian Grain Commission); not endorsed by CGC.
+
+| Tool | Description |
+|------|-------------|
+| `grain_pace_now` | This crop year's delivery pace, AB/SK/MB/Prairies x main grains, % of normal (free) |
+| `grain_pace_meta` | Crop years, latest grain week, grains, regions, ports, metrics (free) |
+| `grain_pace_pace` | One region x grain: every metric vs normal, low, high, rank (Pro) |
+| `grain_pace_table` | Every region x grain for one metric at one week (Pro) |
+| `grain_pace_season` | One crop year week by week vs the normal band (Pro) |
+| `grain_pace_history` | Every crop year since 2017-18 at the same grain week (Pro) |
+| `grain_pace_cover` | Elevator stocks, 4-week shipments, weeks of cover (Pro) |
+| `grain_pace_ports` | Vancouver, Prince Rupert and other terminal stocks vs normal (Pro) |
+| `grain_pace_movers` | Series furthest off normal this week, the 20% alert list (Pro) |
+| `grain_pace_share` | Alberta share of the crop sold, with the Crop Yield Nowcast (Pro + Crop Yield) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

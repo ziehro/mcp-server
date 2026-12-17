@@ -138,7 +138,17 @@
         "rain_days_history",
         "rain_days_normals",
         "rain_days_sites",
-        "rain_days_grid"
+        "rain_days_grid",
+        "grain_pace_now",
+        "grain_pace_meta",
+        "grain_pace_pace",
+        "grain_pace_table",
+        "grain_pace_season",
+        "grain_pace_history",
+        "grain_pace_cover",
+        "grain_pace_ports",
+        "grain_pace_movers",
+        "grain_pace_share"
       ]
     },
     "pro": {

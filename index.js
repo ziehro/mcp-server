@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1646,6 +1646,64 @@ server.tool(
   'Alberta Crop Yield Nowcast: Statistics Canada regional field crop yields for Alberta\'s 8 Small Area Data Regions and the province since 1976 (wheat all/spring/durum, canola, barley, oats: bu/ac, kg/ha, harvested and seeded acres, production). CSV available. Needs a Crop Yield Pro key.' + CROP_NOTE,
   { ...CROP_REGION, crop: z.enum(['wheat', 'wheat_spring', 'wheat_durum', 'canola', 'barley', 'oats']).optional(), from: z.number().int().optional().describe('First year (default 2000, min 1976)'), format: z.enum(['json', 'csv']).optional() },
   async (a) => stormCall('yields', a, 'crop-yield')
+);
+
+// ── Prairie Grain Delivery Pace (driftwest.xyz/grain-pace.html) ──
+const GRAIN_REGION = z.string().optional().describe('AB, SK, MB, BC (Peace) or PRAIRIES (default AB); province names work too');
+const GRAIN_GRAIN = z.string().optional().describe('wheat (default), durum, canola, barley, oats, peas, lentils, flax, rye, soybeans, corn, canaryseed, mustard, beans, chickpeas, sunflower, all');
+const GRAIN_CY = z.string().optional().describe('Crop year as 2026-27 or 2026 (Aug-Jul; default current)');
+const GRAIN_WEEK = z.number().int().min(1).max(53).optional().describe('CGC grain week 1-53 (default latest)');
+const GRAIN_METRIC = z.string().optional().describe('deliveries (default), deliveries_elevator, deliveries_processor, stocks, shipments_4wk, weeks_cover, terminal_stocks');
+const GRAIN_NOTE = ' Data: Canadian Grain Commission Grain Statistics Weekly, cleaned from 2017-18 onto one schema and aligned by grain week (CGC posts each week ~10 days after it ends). Normal = 2017-18..2025-26 same-week mean, with low/high and rank. Contains information licensed under the Open Government Licence - Canada; not endorsed by CGC.';
+server.tool(
+  'grain_pace_now',
+  'Prairie Grain Delivery Pace: this crop year to date, how fast are farmers delivering grain? Producer deliveries (kt) for AB, SK, MB and the Prairies x wheat, durum, canola, barley, oats, peas, lentils, as % of the same-week normal with rank. Fast pace = full elevators = wider basis. For grain marketing advisors, farm-marketing apps, inland terminals, shortlines, truckers, ag lenders, crushers. Free without a key.' + GRAIN_NOTE,
+  {}, async (a) => stormCall('now', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_meta',
+  'Prairie Grain Delivery Pace: crop years held, latest grain week, grains, regions, ports, metrics and endpoints. Free.' + GRAIN_NOTE,
+  {}, async (a) => stormCall('meta', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_pace',
+  'Prairie Grain Delivery Pace: for one region x grain at one week, every metric (deliveries, elevator vs processor deliveries, country-elevator stocks, 4-week shipments, weeks of cover) vs the normal, low, high and rank. Needs a Grain Pace Pro key (DRIFTWEST_STORM_KEY).' + GRAIN_NOTE,
+  { region: GRAIN_REGION, grain: GRAIN_GRAIN, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('pace', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_table',
+  'Prairie Grain Delivery Pace: weekly dashboard, every region x grain for one metric at one week, value vs normal and % of normal. Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { metric: GRAIN_METRIC, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('table', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_season',
+  'Prairie Grain Delivery Pace: one crop year week by week for a region x grain x metric vs the normal and low/high band (a chart line). Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { region: GRAIN_REGION, grain: GRAIN_GRAIN, metric: GRAIN_METRIC, cy: GRAIN_CY }, async (a) => stormCall('season', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_history',
+  'Prairie Grain Delivery Pace: every crop year since 2017-18 at the same grain week for a region x grain x metric (how unusual is this year). Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { region: GRAIN_REGION, grain: GRAIN_GRAIN, metric: GRAIN_METRIC, week: GRAIN_WEEK }, async (a) => stormCall('history', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_cover',
+  'Prairie Grain Delivery Pace: country-elevator stocks, last-4-week shipments and weeks of cover (stocks / avg weekly shipments) per province x grain vs normal. High cover = elevators full, basis pressure. Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { region: GRAIN_REGION, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('cover', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_ports',
+  'Prairie Grain Delivery Pace: terminal elevator stocks by port (Vancouver, Prince Rupert, Pacific, Thunder Bay, St. Lawrence, Bay & Lakes, Churchill) x grain vs the same-week normal. Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { port: z.string().optional().describe('vancouver, prince_rupert, pacific, thunder_bay, st_lawrence, bay_lakes, churchill or all (default)'), grain: GRAIN_GRAIN, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('ports', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_movers',
+  'Prairie Grain Delivery Pace: which province x grain x metric series are furthest off normal this week (the 20%-off-normal alert list). Needs a Grain Pace Pro key.' + GRAIN_NOTE,
+  { threshold: z.number().optional().describe('Percent off normal to list (default 20)'), min_kt: z.number().optional().describe('Skip series smaller than this normal, kt'), cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('movers', a, 'grain-pace')
+);
+server.tool(
+  'grain_pace_share',
+  'Prairie Grain Delivery Pace: Alberta share of the crop already sold (crop-year-to-date deliveries / crop size from our Alberta Crop Yield Nowcast) for wheat, canola and barley, vs normal. Needs a Grain Pace + Crop Yield Nowcast key.' + GRAIN_NOTE,
+  { grain: GRAIN_GRAIN, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('share', a, 'grain-pace')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
