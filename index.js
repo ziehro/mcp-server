@@ -868,11 +868,11 @@ server.tool(
   async ({ days, bbox }) => stormCall('recent', { days, bbox }, 'harvest-window')
 );
 
-// ── BC Coast Workable Sea Days (18 ECCC moored buoys, 2020+) — same key as Storm-Day ──
+// ── BC Coast Workable Sea Days (18 ECCC moored buoys, late 1980s+ incl. DFO MEDS archive) — same key as Storm-Day ──
 const SEA_ID = z.string().optional().describe('ECCC buoy id, e.g. "46146" Halibut Bank, "46206" La Perouse Bank, "46131" Sentry Shoal (list via sea_days_buoy without args → error lists ids)');
 server.tool(
   'sea_days_buoy',
-  'BC Coast Workable Sea Days: for one ECCC moored buoy on the BC coast (by id, or nearest to a lat/lon), workable days per month (waves <1.5 m and wind <20 kt in every hourly reading that day) and storm-wave days (waves 4 m+), with provisional 2021–2025 monthly normals, the last 13 months vs normal and this month to date. Use for marine construction weather-delay claims and bid schedules, tug/barge crossing planning, aquaculture boat access, marine insurance. Past buoy conditions only, not a forecast or a go/no-go call, not for navigation or marine safety. Free without a key (20 lookups/day).',
+  'BC Coast Workable Sea Days: for one ECCC moored buoy on the BC coast (by id, or nearest to a lat/lon), workable days per month (waves <1.5 m and wind <20 kt in every hourly reading that day) and storm-wave days (waves 4 m+), with 1993–2020 monthly normals, the last 13 months vs normal and this month to date. Use for marine construction weather-delay claims and bid schedules, tug/barge crossing planning, aquaculture boat access, marine insurance. Past buoy conditions only, not a forecast or a go/no-go call, not for navigation or marine safety. Free without a key (20 lookups/day).',
   {
     id: SEA_ID,
     lat: z.number().optional().describe('Latitude (instead of id → nearest buoy)'),
@@ -895,7 +895,7 @@ server.tool(
 
 server.tool(
   'sea_days_history',
-  'BC Coast Workable Sea Days: full monthly record for one BC buoy (2020 to now; some buoys start later): workable and storm-wave days, days with data, vs normal; optionally one calendar month across years (e.g. every December). Needs a Workable Sea Days Pro key (DRIFTWEST_STORM_KEY).',
+  'BC Coast Workable Sea Days: full monthly record for one BC buoy (late 1980s to now via the DFO MEDS archive; some buoys start later; older buoy data are preliminary and buoys have moved over the years): workable and storm-wave days, days with data, vs normal; optionally one calendar month across years (e.g. every December). Needs a Workable Sea Days Pro key (DRIFTWEST_STORM_KEY).',
   {
     id: SEA_ID,
     lat: z.number().optional().describe('Latitude (instead of id)'),
@@ -946,7 +946,7 @@ server.tool(
 );
 server.tool(
   'whale_risk_sightings',
-  'BC Whale Strike-Risk Grid: clean-licence (CC0 / CC BY) cetacean sightings from GBIF near a point or in a bbox, by year, each with species, date, licence, rights holder and GBIF link. Happywhale and other non-commercial datasets excluded, so counts are a subset of all reports. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  'BC Whale Strike-Risk Grid: clean-licence (CC0 / CC BY) cetacean sightings from GBIF near a point or in a bbox, by year, each with species, date, licence, rights holder and GBIF link. Non-commercial datasets are excluded unless the publisher has given permission (each record carries its credit; see /sources), so counts are a subset of all reports. Sightings follow observer effort (where people watch and photograph whales), not whale abundance; the risk ranking comes from DFO PRISMM survey models, not sightings. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
   {
     lat: z.number().optional().describe('Latitude (with lon + radius_km)'),
     lon: z.number().optional().describe('Longitude'),
