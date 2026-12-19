@@ -4,7 +4,7 @@
 [![MCP Server](https://img.shields.io/badge/MCP-Server-blue)](https://modelcontextprotocol.io)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **175 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings) the Alberta crop yield nowcast (wheat, canola and barley bu/ac by StatCan region from Sentinel-2 greenness, months before StatCan) and BC atmospheric-river rain days (days of 50 mm and 100 mm rain per 5 km cell, 72 h totals, percentile and 1-in-N years vs 1991–2020) and prairie grain delivery pace (crop-year-to-date deliveries, elevator stocks, weeks of cover and port terminal stocks by province and crop as % of normal, from Canadian Grain Commission weekly stats), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
+Model Context Protocol server for DriftWest data. Gives AI agents (Claude, Cursor, Windsurf, etc.) **185 tools**: Alberta farm and hazard data feeds (storm days, wildfire smoke, dry lightning, field greenness, harvest weather), BC coast workable sea days, whale strike-risk grid, marine heatwave days, Alberta river low-flow days, the BC burn-scar hazard grid, Western Canada snow-cover days, BC floodplain radar flood days, Salish Sea storm-surge days, BC coast algal bloom days, Alberta hail-likely days by town and postal area, Alberta cold-calm wind drought hours (hub-height calm when it is -20 °C), Alberta gas flare nights (NASA VIIRS steady flare and plant sites, new / gone-quiet), the Alberta frost-thaw haul index (thaw index, freezing index, freeze-thaw days and a spring road-ban haul signal per 25 km cell) Western Canada gas egress squeeze days (how often NGTL, Alliance, Foothills and Westcoast export gates run full, from CER filings) the Alberta crop yield nowcast (wheat, canola and barley bu/ac by StatCan region from Sentinel-2 greenness, months before StatCan) and BC atmospheric-river rain days (days of 50 mm and 100 mm rain per 5 km cell, 72 h totals, percentile and 1-in-N years vs 1991–2020) and prairie grain delivery pace (crop-year-to-date deliveries, elevator stocks, weeks of cover and port terminal stocks by province and crop as % of normal, from Canadian Grain Commission weekly stats) and Alberta heating degree-days (daily HDD18 and hours at or below -30 °C per 25 km cell and population-weighted region vs the 2011–2025 normal, with a 3-day outlook), plus live environmental data (EMF sensors, space weather, 355 beaches, wildfire, air quality, earthquakes).
 
 ## Try it on Glama
 
@@ -105,6 +105,7 @@ Daily-updated history for every ~5 km cell (or quarter section) in Alberta, for 
 | [Western Canada Gas Egress Squeeze Days](https://driftwest.xyz/egress-squeeze.html) | Per gas key point (NGTL East/West Gate, oil sands Kirby/Liege, Alliance, Foothills, Westcoast, TC Mainline): days at ≥95% of reported capacity, utilization and spare capacity vs the 2016–2025 normal, runs of full days, rankings. CER filings, quarterly | 2006– | $49/mo |
 | [Alberta Crop Yield Nowcast](https://driftwest.xyz/crop-yield.html) | Expected wheat, canola and barley yield (bu/ac) and % vs the 2000–2025 normal for Alberta's 8 StatCan Small Area Data Regions from Sentinel-2 field greenness, every 5 days Jun 20 – Aug 29, with a ± leave-one-out error, backtests vs StatCan and StatCan regional yields since 1976 | 2018– | $49/mo, or $79/mo with Field Greenness |
 | [BC Atmospheric-River Rain Days](https://driftwest.xyz/rain-days.html) | Per 5 km BC cell: days with ≥50 mm and ≥100 mm of rain in 24 h, the biggest 72 h total, percentile and 1-in-N-year rarity vs ERA5 1991–2020 normals, storms, towns, and site alerts for up to 100 assets (ECCC RDPA archived daily) | 2026– (ERA5 1991–) | $49/mo, +$39/mo with Flood Days, Burn-Scar or Storm-Surge |
+| [Alberta Heating Degree-Days](https://driftwest.xyz/heating-dd.html) | Daily heating degree-days (HDD18) and hours ≤ −30 °C per ~25 km Alberta cell and population-weighted region (Calgary, Edmonton, South, Central, Northeast, Northwest) vs the 2011–2025 normal; month- and winter-to-date; ERA5 history + live ECCC RDPS/stations + 3-day outlook; checked against 22 ECCC stations | 2010– | $39/mo, or $59/mo with Wind Drought Hours |
 
 The feeds are built and run by an automated pipeline (code written with AI help). Results are spot-checked, not reviewed row by row by a person: treat them as statistics, not measurements, and not for safety-critical decisions. The marine feeds are not for navigation or marine safety. See the [data feed terms](https://driftwest.xyz/data-terms.html).
 
@@ -300,6 +301,22 @@ Contains information licensed under the Open Government Licence - Canada (Canadi
 | `grain_pace_ports` | Vancouver, Prince Rupert and other terminal stocks vs normal (Pro) |
 | `grain_pace_movers` | Series furthest off normal this week, the 20% alert list (Pro) |
 | `grain_pace_share` | Alberta share of the crop sold, with the Crop Yield Nowcast (Pro + Crop Yield) |
+
+### Alberta Heating Degree-Days
+Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible for any use made of it. Live layer: Data Source: Environment and Climate Change Canada.
+
+| Tool | Description |
+|------|-------------|
+| `heating_dd_point` | One town, point or region: last day, month/winter-to-date HDD + cold hours vs normal, 3-day total (free) |
+| `heating_dd_regions` | Population-weighted regions vs the area mean, winter-to-date (free) |
+| `heating_dd_towns` | Every Alberta town, winter-to-date HDD % of normal (free) |
+| `heating_dd_bias` | Grid vs 22 ECCC stations over 10 winters (free) |
+| `heating_dd_outlook` | 3-day RDPS HDD + cold hours by region and cell (Pro) |
+| `heating_dd_days` | Daily series with source per day, CSV (Pro) |
+| `heating_dd_months` | Monthly totals vs normal since 2010, CSV (Pro) |
+| `heating_dd_winters` | Every winter since 2010/11 vs normal (Pro) |
+| `heating_dd_grid` | All 1,562 cells for a day, month or winter, CSV (Pro) |
+| `heating_dd_normals` | 2011–2025 monthly and day-of-year normals (Pro) |
 
 Data is provided best effort, without an uptime guarantee: see [data feed terms](https://driftwest.xyz/data-terms.html).
 

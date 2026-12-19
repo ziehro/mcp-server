@@ -1,7 +1,7 @@
 {
   "tiers": {
     "free": {
-      "description": "Free tier — 11 core tools for environmental monitoring and EMF mystery",
+      "description": "Free tier \u2014 11 core tools for environmental monitoring and EMF mystery",
       "tools": [
         "emf_latest",
         "emf_stats",
@@ -148,11 +148,21 @@
         "grain_pace_cover",
         "grain_pace_ports",
         "grain_pace_movers",
-        "grain_pace_share"
+        "grain_pace_share",
+        "heating_dd_point",
+        "heating_dd_regions",
+        "heating_dd_towns",
+        "heating_dd_bias",
+        "heating_dd_outlook",
+        "heating_dd_days",
+        "heating_dd_months",
+        "heating_dd_winters",
+        "heating_dd_grid",
+        "heating_dd_normals"
       ]
     },
     "pro": {
-      "description": "DriftWest Pro ($19/mo) — All 40 tools including deep analysis, comparisons, and full mystery game",
+      "description": "DriftWest Pro ($19/mo) \u2014 All 40 tools including deep analysis, comparisons, and full mystery game",
       "price": "$19/month",
       "upgrade_url": "https://driftwest.xyz/mcp-pro.html"
     }

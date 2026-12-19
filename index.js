@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1704,6 +1704,69 @@ server.tool(
   'grain_pace_share',
   'Prairie Grain Delivery Pace: Alberta share of the crop already sold (crop-year-to-date deliveries / crop size from our Alberta Crop Yield Nowcast) for wheat, canola and barley, vs normal. Needs a Grain Pace + Crop Yield Nowcast key.' + GRAIN_NOTE,
   { grain: GRAIN_GRAIN, cy: GRAIN_CY, week: GRAIN_WEEK }, async (a) => stormCall('share', a, 'grain-pace')
+);
+
+// ── Alberta Heating Degree-Days (driftwest.xyz/heating-dd.html) ──
+const HDD_LOC = {
+  town: z.string().optional().describe('Alberta town name, e.g. "Edmonton", "Fort McMurray"'),
+  region: z.enum(['alberta', 'alberta_area', 'calgary', 'edmonton', 'south', 'central', 'northeast', 'northwest']).optional().describe('Or a population-weighted region (alberta_area = plain area mean)'),
+  lat: z.number().optional().describe('Or latitude (49 to 60)'),
+  lon: z.number().optional().describe('and longitude (-120 to -110)'),
+  cell: z.number().int().optional().describe('Or a 0.25° cell id from an earlier answer')
+};
+const HDD_NOTE = ' HDD18 = max(0, 18 °C - daily mean of 24 hourly temps); deep-cold hours = hours <= -30 °C (also <= -20). Per ~25 km Alberta cell (1,562) and per population-weighted region (GeoNames town populations). "% of normal" compares the same calendar days with the 2011–2025 normal; winter = Oct 1 - Apr 30. Sources: Copernicus ERA5 (2010 -> ~3 months ago) + ECCC RDPS model and ECCC stations (current winter, source per day labelled; days with neither use the normal) + RDPS ~3-day outlook. Checked vs 22 ECCC stations: towns/cities within ~±6% HDD level, % of normal within ~1 pt; mountain-valley cells read 15–24% high. Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible for any use made of it. Data Source: Environment and Climate Change Canada (live layer).';
+server.tool(
+  'heating_dd_point',
+  'Alberta Heating Degree-Days for one town, point or region: last day, month-to-date and winter-to-date HDD and hours <= -30 °C vs normal, the next ~3 days (RDPS) total vs normal, the normal winter (with 1-in-10 range) and last winter. For gas and power retailers and marketers, AESO-market traders, utilities, condo/commercial property managers, fleets (block heaters) and oil-sands/pipeline ops (freeze-offs). Free without a key (20 lookups/day).' + HDD_NOTE,
+  HDD_LOC, async (a) => stormCall('point', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_regions',
+  'Alberta Heating Degree-Days by population-weighted region (Alberta, Calgary, Edmonton, South, Central, Northeast, Northwest, plus the plain area mean): last day, month-to-date and winter-to-date HDD and deep-cold hours vs normal. Shows how a provincial average hides the north/south split. Free without a key (3-day outlook by region with a Pro key).' + HDD_NOTE,
+  {}, async (a) => stormCall('regions', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_towns',
+  'Alberta Heating Degree-Days: every Alberta town (125, GeoNames) with winter-to-date HDD and hours <= -30 °C vs normal and its normal winter HDD. Free without a key.' + HDD_NOTE,
+  { min_pop: z.number().int().optional().describe('Only towns with at least this population') }, async (a) => stormCall('towns', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_bias',
+  'Alberta Heating Degree-Days station check: how the ~25 km grid compares with 22 ECCC climate stations over 10 winters (HDD level bias %, error in "% of normal", days with a low <= -30 °C). Free.' + HDD_NOTE,
+  {}, async (a) => stormCall('bias', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_outlook',
+  'Alberta Heating Degree-Days outlook: next ~3 days from the ECCC RDPS model, HDD and deep-cold hours day by day vs normal for every population-weighted region, plus a town/point/cell or bbox if given. Needs a Heating Degree-Days Pro key (DRIFTWEST_STORM_KEY).' + HDD_NOTE,
+  { town: HDD_LOC.town, lat: HDD_LOC.lat, lon: HDD_LOC.lon, cell: HDD_LOC.cell, bbox: z.string().optional().describe('Or lat0,lon0,lat1,lon1') }, async (a) => stormCall('outlook', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_days',
+  'Alberta Heating Degree-Days daily series for a town, point, cell or region: HDD, CDD, hours <= -30 / -20 °C and mean temp per day vs the day\'s normal, with the source of each day (era5 / rdps+obs / obs / normal / forecast). Up to 400 days per call (default this winter to date + outlook); CSV available. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
+  { ...HDD_LOC, from: z.string().optional().describe('YYYY-MM-DD (2010-01-01 or later)'), to: z.string().optional().describe('YYYY-MM-DD'), winter: z.string().optional().describe('Or a winter: "2025/26" or start year 2025'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('days', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_months',
+  'Alberta Heating Degree-Days monthly totals for a town, point, cell or region: HDD, % of normal, deep-cold hours, CDD, from 2010 to the current month (up to 5 years per call); CSV available. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
+  { ...HDD_LOC, from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM (default this month)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('months', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_winters',
+  'Alberta Heating Degree-Days: every winter (Oct-Apr) since 2010/11 for a town, point, cell or region: HDD and % of normal, hours <= -30 / -20 °C, coldest hour and date, plus the current winter to date. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
+  HDD_LOC, async (a) => stormCall('winters', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_grid',
+  'Alberta Heating Degree-Days grid: every Alberta 0.25° cell (or a bbox) for a period, HDD vs normal, % of normal, deep-cold hours and the spread across cells. Period = this winter to date (default), a winter, a month, a date or from/to; CSV available. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
+  { bbox: z.string().optional().describe('lat0,lon0,lat1,lon1 (default all 1,562 Alberta cells)'), winter: z.string().optional().describe('"2025/26" or 2025'), month: z.string().optional().describe('YYYY-MM'), date: z.string().optional().describe('YYYY-MM-DD'), from: z.string().optional(), to: z.string().optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('grid', a, 'heating-dd')
+);
+server.tool(
+  'heating_dd_normals',
+  'Alberta Heating Degree-Days normals (2011–2025) for a town, point, cell or region: the normal winter, monthly HDD with 1-in-10 low/high, CDD and cold hours, and 365 day-of-year values. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
+  HDD_LOC, async (a) => stormCall('normals', a, 'heating-dd')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
