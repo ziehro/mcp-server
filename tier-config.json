@@ -174,7 +174,13 @@
         "fog_hours_winters",
         "fog_hours_hours",
         "fog_hours_rank",
-        "fog_hours_days"
+        "fog_hours_days",
+        "river_ice_gauge",
+        "river_ice_now",
+        "river_ice_winters",
+        "river_ice_breakup",
+        "river_ice_winter",
+        "river_ice_province"
       ]
     },
     "pro": {

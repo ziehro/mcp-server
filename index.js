@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1878,6 +1878,42 @@ server.tool(
   'BC Coast Fog Hours daily counts for a station (max 400 days): observed, fog, low-vis and dense-fog hours per PST day. CSV available. Needs a Fog Hours Pro key.' + FOG_NOTE,
   { station: FOG_ST, from: z.string().optional().describe('YYYY-MM-DD (default 30 days ago)'), to: z.string().optional().describe('YYYY-MM-DD'), format: z.enum(['json', 'csv']).optional() },
   async (a) => stormCall('days', a, 'fog-hours')
+);
+
+// ── Alberta River Ice Season Days (driftwest.xyz/river-ice.html) ──
+const ICE_ID = z.string().optional().describe('WSC gauge number, e.g. 07DA001 (Athabasca below Fort McMurray), 07CD001 (Clearwater at Draper), 07HA001 (Peace at Peace River), 07HF001 (Peace at Fort Vermilion), 05DF001 (N. Saskatchewan at Edmonton), 05BH004 (Bow at Calgary); or part of a gauge name');
+const ICE_LOC = { id: ICE_ID, lat: z.number().optional().describe('Latitude 49-60 (nearest gauge with normals, if no id)'), lon: z.number().optional().describe('Longitude -120 to -110') };
+const ICE_NOTE = ' Ice day = day ECCC marks the gauge\'s daily flow with HYDAT symbol B. Winter = Sep 1 to Jun 30 ("2017" = 2017/18). First ice = first ice day; stable freeze-up = start of the longest ice run (30+ d); break-up = first observed open-water day after the last ice day (last ice on/after Feb 1); break-up peak = highest daily mean flow from 3 d before to 21 d after the last ice day. Normals 1991-2020 (>=15 winters). Live status: real-time gauge reports level but no discharge = ice (inferred); canals and seasonal gauges split out. HYDAT runs ~1 year behind. Not a flood forecast or ice-safety rating (see rivers.alberta.ca). Contains information licensed under the Open Government Licence - Canada (ECCC Water Survey of Canada).';
+server.tool(
+  'river_ice_gauge',
+  'Alberta River Ice Season Days for one river gauge (by id or nearest to lat/lon): 1991-2020 normal ice days, first ice, stable freeze-up and break-up dates (median, early p10, late p90), normal break-up peak flow, today\'s live state (open / ice inferred, inferred freeze-up and days vs normal) and the latest HYDAT winter. For winter-road and ice-bridge builders, ice-jam insurers, pipeline/HDD crossing crews, hydro operators and emergency managers. Free (20 lookups/day).' + ICE_NOTE,
+  ICE_LOC, async (a) => stormCall('gauge', a, 'river-ice')
+);
+server.tool(
+  'river_ice_now',
+  'Alberta River Ice Season Days live status of every real-time Alberta river gauge: open water, ice (inferred), seasonal off, canal off or offline, with inferred freeze-up date and days vs normal. Filter state=ice|open|seasonal_off|canal_off|offline. Free.' + ICE_NOTE,
+  { state: z.enum(['open', 'ice', 'seasonal_off', 'canal_off', 'discharge_withheld', 'offline']).optional() }, async (a) => stormCall('now', a, 'river-ice')
+);
+server.tool(
+  'river_ice_winters',
+  'Alberta River Ice Season Days, every winter since 1975/76 at one gauge: ice days (and % of normal), first ice, stable freeze-up, break-up, longest ice run, ice spells, break-up peak flow, each with days early/late vs the 1991-2020 normal. CSV available. Needs a River Ice Pro key (DRIFTWEST_STORM_KEY).' + ICE_NOTE,
+  { ...ICE_LOC, format: z.enum(['json', 'csv']).optional() }, async (a) => stormCall('winters', a, 'river-ice')
+);
+server.tool(
+  'river_ice_breakup',
+  'Alberta River Ice Season Days break-up history at one gauge: earliest and latest break-ups, the 10 biggest break-up peaks with % of normal, and every winter\'s break-up date and peak. For ice-jam flood pricing (Fort McMurray, Peace River, Fort Vermilion). Needs a River Ice Pro key.' + ICE_NOTE,
+  ICE_LOC, async (a) => stormCall('breakup', a, 'river-ice')
+);
+server.tool(
+  'river_ice_winter',
+  'Alberta River Ice Season Days, every gauge for one winter (winter=2017 means 2017/18), with the all-Alberta index (ice days % of normal, gauges 20% short/long, median freeze-up and break-up days late). Optional basin=07D etc. CSV available. Needs a River Ice Pro key.' + ICE_NOTE,
+  { winter: z.number().int().describe('Start year of the winter, 1975 or later'), basin: z.string().optional().describe('WSC sub-basin prefix, e.g. 05B (Bow), 07D (lower Athabasca), 07H (Peace)'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('winter', a, 'river-ice')
+);
+server.tool(
+  'river_ice_province',
+  'Alberta River Ice Season Days all-Alberta winter index 1975/76 onward: ice days as % of normal across the long-record gauges, gauges 20%+ short or long, median first-ice and break-up days late. Needs a River Ice Pro key.' + ICE_NOTE,
+  {}, async (a) => stormCall('province', a, 'river-ice')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
