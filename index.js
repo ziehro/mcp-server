@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1837,6 +1837,47 @@ server.tool(
   'Alberta Township Crop Mix: two map years side by side (default the last two) for a township or an area (radius/bbox/region): each crop\'s share in both years and the change in points, sorted by biggest move. Needs a Crop Mix Pro key.' + MIX_NOTE,
   { ...MIX_AREA, a: z.number().int().optional().describe('First year (default second-latest)'), b: z.number().int().optional().describe('Second year (default latest)') },
   async (a) => stormCall('compare', a, 'crop-mix')
+);
+
+// ── BC Coast Fog Hours (driftwest.xyz/fog-hours.html) ──
+const FOG_ST = z.string().describe('Station key, airport code or name: yyj (Victoria Intl), ywh (Victoria Harbour floatplane), yvr (Vancouver Intl), yxx (Abbotsford), ycd (Nanaimo), yqq (Comox), ypw (Powell River), ybl (Campbell River), yaz (Tofino/Long Beach), yzt (Port Hardy), ybd (Bella Coola), yzp (Sandspit), zmt (Masset), ypr (Prince Rupert), yxt (Terrace), zst (Stewart); e.g. "CYVR" or "tofino" also work');
+const FOG_NOTE = ' Fog hour = observed hour with visibility < 1 km; low-visibility hour = < 3.2 km (2 SM, day-VFR floor for floatplanes/helicopters); dense fog < 0.4 km; fog day = PST day with any fog hour. % of normal = count vs the 1991-2020 normal rate per observed hour x the hours actually observed (several stations report visibility only in daytime). Old and new ECCC station IDs stitched per day; recent hours from live ECCC SWOB until the archive catches up. Counts of past observations, not a forecast and not for flight planning. Contains information licenced under the Data Server End-use Licence of Environment and Climate Change Canada.';
+server.tool(
+  'fog_hours_station',
+  'BC Coast Fog Hours for one BC coast airport/harbour station: latest report class (fog / low visibility / clear), last 24 h fog and low-vis hours, month-to-date and Oct-Mar winter-to-date fog hours, low-vis hours and fog days vs the 1991-2020 normal with rank. For floatplane and helicopter operators, airlines and ground handlers, tug/barge dispatch, pilots, ports and fog-delay insurers. Free without a key (20 lookups/day).' + FOG_NOTE,
+  { station: FOG_ST }, async (a) => stormCall('station', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_stations',
+  'BC Coast Fog Hours, all 16 stations (Victoria to Stewart): this month\'s fog hours vs normal, low-vis hours and fog days at each. Free.' + FOG_NOTE,
+  {}, async (a) => stormCall('stations', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_months',
+  'BC Coast Fog Hours monthly history 1991-> for a station: fog, low-vis and dense-fog hours, fog days, observed hours, % of normal and rank among the same calendar month. Filter month=1..12 to compare every January, or from/to YYYY-MM. CSV available. Needs a Fog Hours Pro key (DRIFTWEST_STORM_KEY).' + FOG_NOTE,
+  { station: FOG_ST, month: z.number().int().optional().describe('Only this calendar month 1-12'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('months', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_winters',
+  'BC Coast Fog Hours per Oct-Mar winter since 1991/92 for a station: fog and low-vis hours, fog days and % of normal, plus the normal winter and the median winter. Needs a Fog Hours Pro key.' + FOG_NOTE,
+  { station: FOG_ST, format: z.enum(['json', 'csv']).optional() }, async (a) => stormCall('winters', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_hours',
+  'BC Coast Fog Hours by hour of day: chance of fog and low visibility at each PST hour for a station and month (1991-2020), for crew start times and first-wave slot planning. Needs a Fog Hours Pro key.' + FOG_NOTE,
+  { station: FOG_ST, month: z.number().int().optional().describe('Calendar month 1-12 (default all months)') }, async (a) => stormCall('hours', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_rank',
+  'BC Coast Fog Hours, every station for one month (YYYY-MM, default current) ranked by % of normal, with each station\'s rank in its own record. Needs a Fog Hours Pro key.' + FOG_NOTE,
+  { month: z.string().optional().describe('YYYY-MM') }, async (a) => stormCall('rank', a, 'fog-hours')
+);
+server.tool(
+  'fog_hours_days',
+  'BC Coast Fog Hours daily counts for a station (max 400 days): observed, fog, low-vis and dense-fog hours per PST day. CSV available. Needs a Fog Hours Pro key.' + FOG_NOTE,
+  { station: FOG_ST, from: z.string().optional().describe('YYYY-MM-DD (default 30 days ago)'), to: z.string().optional().describe('YYYY-MM-DD'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('days', a, 'fog-hours')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──

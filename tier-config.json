@@ -167,7 +167,14 @@
         "crop_mix_rotation",
         "crop_mix_grid",
         "crop_mix_rank",
-        "crop_mix_compare"
+        "crop_mix_compare",
+        "fog_hours_station",
+        "fog_hours_stations",
+        "fog_hours_months",
+        "fog_hours_winters",
+        "fog_hours_hours",
+        "fog_hours_rank",
+        "fog_hours_days"
       ]
     },
     "pro": {
