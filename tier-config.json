@@ -158,7 +158,16 @@
         "heating_dd_months",
         "heating_dd_winters",
         "heating_dd_grid",
-        "heating_dd_normals"
+        "heating_dd_normals",
+        "crop_mix_township",
+        "crop_mix_alberta",
+        "crop_mix_regions",
+        "crop_mix_history",
+        "crop_mix_area",
+        "crop_mix_rotation",
+        "crop_mix_grid",
+        "crop_mix_rank",
+        "crop_mix_compare"
       ]
     },
     "pro": {

@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1767,6 +1767,76 @@ server.tool(
   'heating_dd_normals',
   'Alberta Heating Degree-Days normals (2011–2025) for a town, point, cell or region: the normal winter, monthly HDD with 1-in-10 low/high, CDD and cold hours, and 365 day-of-year values. Needs a Heating Degree-Days Pro key.' + HDD_NOTE,
   HDD_LOC, async (a) => stormCall('normals', a, 'heating-dd')
+);
+
+// ── Alberta Township Crop Mix (driftwest.xyz/crop-mix.html) ──
+const MIX_TWP = {
+  township: z.string().optional().describe('ATS township as TWP-RGE-W<meridian>, e.g. "47-20-W4"'),
+  town: z.string().optional().describe('Or an Alberta town, e.g. "Camrose", "Vulcan", "Oyen" (township under the town)'),
+  lat: z.number().optional().describe('Or latitude (49 to 60)'),
+  lon: z.number().optional().describe('and longitude (-120 to -110)')
+};
+const MIX_AREA = {
+  town: z.string().optional().describe('Centre town for a radius, e.g. "Vulcan"'),
+  township: z.string().optional().describe('Or a centre township, e.g. "47-20-W4"'),
+  lat: z.number().optional().describe('Or centre latitude'),
+  lon: z.number().optional().describe('and longitude'),
+  km: z.number().optional().describe('Radius in km (5-150, default 40): a retailer trade area or elevator draw'),
+  bbox: z.string().optional().describe('Or west,south,east,north in degrees'),
+  region: z.string().optional().describe('Or a StatCan Census Agricultural Region: 10 (CAR1), 20, 30, 40 (4A), 41 (4B), 50, 60, 70 (Peace)'),
+  alberta: z.boolean().optional().describe('Or true for all of Alberta')
+};
+const MIX_YEAR = z.number().int().optional().describe('Map year 2011-2025 (default latest)');
+const MIX_CROP = z.string().optional().describe('canola, spring_wheat, winter_wheat, wheat (total), barley, oats, peas, lentils, faba, flax, corn, potatoes, sugarbeets, soybeans, mustard, chickpeas, dry_beans, rye, triticale, canaryseed, hemp, other_crops, too_wet, fallow, canola_on_canola');
+const MIX_NOTE = ' Source: AAFC Annual Crop Inventory 30 m (2011->, one map per season, published ~6-7 months after harvest: last season + history, not in-season), rolled up per Alberta ATS township (~9,300 ha). Share = % of the township\'s cropland (annual crops + too wet to seed + fallow; pasture/forage reported separately). Normal = 2015-2024 mean. Canola-on-canola = % of this year\'s canola pixels that were canola last year. AAFC accuracy ~85-90% for big crops, weaker for minor pulses/specialty crops: shares < 2% are flagged low confidence; wheat not split spring/winter before 2013. Contains information licensed under the Open Government Licence - Canada (AAFC Annual Crop Inventory). Township outlines: Alberta Township System (OGL - Alberta).';
+server.tool(
+  'crop_mix_township',
+  'Alberta Township Crop Mix for one ATS township (or the township under a town or point): share of cropland in each crop for the latest map year vs its 2015-2024 normal and range, plus too-wet-to-seed %, fallow %, pasture/forage ha and canola-on-canola rotation %. For seed and crop input retailers, elevators and crushers, crop insurers, lenders and farmland appraisers. Free without a key (20 lookups/day).' + MIX_NOTE,
+  { ...MIX_TWP, year: z.number().int().optional().describe('Older years need a Pro key') }, async (a) => stormCall('township', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_alberta',
+  'Alberta Township Crop Mix province view: all of Alberta\'s mapped cropland by crop for a year vs the 2015-2024 normal, plus canola/wheat/barley/peas/fallow/too-wet % for every year 2011->. Free.' + MIX_NOTE,
+  { year: MIX_YEAR }, async (a) => stormCall('alberta', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_regions',
+  'Alberta Township Crop Mix by StatCan Census Agricultural Region (8 regions): cropland ha, top 5 crops, too-wet %, fallow % and canola-on-canola % for a year. Free.' + MIX_NOTE,
+  { year: MIX_YEAR }, async (a) => stormCall('regions', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_history',
+  'Alberta Township Crop Mix history for one township: every year 2011-> with each crop\'s share, cropland and forage ha, canola-on-canola, wheat-on-wheat, cereal-on-cereal and pulse-on-pulse %, broken (new) cropland ha, plus 2015-2024 normals (mean, sd, min, max). CSV available. Needs a Crop Mix Pro key (DRIFTWEST_STORM_KEY).' + MIX_NOTE,
+  { ...MIX_TWP, crop: MIX_CROP, format: z.enum(['json', 'csv']).optional() }, async (a) => stormCall('history', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_area',
+  'Alberta Township Crop Mix roll-up for a trade area or elevator draw: a radius around a town/township/point, a bbox, a StatCan region or all Alberta. Crop shares and ha vs the area\'s 2015-2024 normal, too-wet, fallow, canola-on-canola; trend=true adds every year. Needs a Crop Mix Pro key.' + MIX_NOTE,
+  { ...MIX_AREA, year: MIX_YEAR, trend: z.boolean().optional().describe('Add a year-by-year trend 2011->') },
+  async (a) => { const q = { ...a }; if (q.trend) q.trend = '1'; else delete q.trend; if (q.alberta) q.alberta = '1'; else delete q.alberta; return stormCall('area', q, 'crop-mix'); }
+);
+server.tool(
+  'crop_mix_rotation',
+  'Alberta Township Crop Mix rotation table: for each crop this year, what the same 30 m pixels were last year (% canola, wheat, barley, peas, fallow, pasture/forage, non-crop...), for a township (give township/town/lat-lon) or an area (add km, bbox or region). Canola-on-canola vs normal = clubroot/blackleg rotation risk. Needs a Crop Mix Pro key.' + MIX_NOTE,
+  { ...MIX_AREA, year: MIX_YEAR }, async (a) => stormCall('rotation', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_grid',
+  'Alberta Township Crop Mix grid: every farmed township in a bbox, region or radius (default all Alberta) for one crop and year: share, normal, change vs normal (pts), cropland ha. CSV available. Needs a Crop Mix Pro key.' + MIX_NOTE,
+  { crop: MIX_CROP, year: MIX_YEAR, bbox: MIX_AREA.bbox, region: MIX_AREA.region, town: MIX_AREA.town, lat: MIX_AREA.lat, lon: MIX_AREA.lon, km: MIX_AREA.km, format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('grid', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_rank',
+  'Alberta Township Crop Mix ranking: top farmed townships for a crop share, for its change vs normal (by=vs_normal), or for canola-on-canola (rotation-risk list), in Alberta or an area. Needs a Crop Mix Pro key.' + MIX_NOTE,
+  { crop: MIX_CROP, by: z.enum(['pct', 'vs_normal']).optional(), year: MIX_YEAR, limit: z.number().int().optional().describe('Rows, max 500 (default 50)'), bbox: MIX_AREA.bbox, region: MIX_AREA.region, town: MIX_AREA.town, km: MIX_AREA.km },
+  async (a) => stormCall('rank', a, 'crop-mix')
+);
+server.tool(
+  'crop_mix_compare',
+  'Alberta Township Crop Mix: two map years side by side (default the last two) for a township or an area (radius/bbox/region): each crop\'s share in both years and the change in points, sorted by biggest move. Needs a Crop Mix Pro key.' + MIX_NOTE,
+  { ...MIX_AREA, a: z.number().int().optional().describe('First year (default second-latest)'), b: z.number().int().optional().describe('Second year (default latest)') },
+  async (a) => stormCall('compare', a, 'crop-mix')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
