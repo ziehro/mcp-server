@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1914,6 +1914,55 @@ server.tool(
   'river_ice_province',
   'Alberta River Ice Season Days all-Alberta winter index 1975/76 onward: ice days as % of normal across the long-record gauges, gauges 20%+ short or long, median first-ice and break-up days late. Needs a River Ice Pro key.' + ICE_NOTE,
   {}, async (a) => stormCall('province', a, 'river-ice')
+);
+
+// ── BC Coast Kelp Canopy Index (driftwest.xyz/kelp-canopy.html) ──
+const KELP_LOC = {
+  lat: z.number().optional().describe('Latitude 48-56 (BC coast); nearest ~1 km coastline segment within 5 km'),
+  lon: z.number().optional().describe('Longitude -134 to -122.5'),
+  segment: z.number().int().optional().describe('Segment id (from kelp_canopy_point / area / rank) instead of lat/lon'),
+};
+const KELP_NOTE = ' Floating kelp canopy = 20 m Sentinel-2 water pixel with NDVI > 0.10 and dark SWIR (< 0.05), counted only on persistent canopy pixels (>= 3 and >= 4% of clear looks since 2017); land and tidal flats masked. Segment = ~1 km of BC Freshwater Atlas coastline owning the water within 1.5 km. Month (May-Oct) = max canopy ha over mid-tide clear looks (EOT20 tide between local 20th and 80th percentile), summer = max of Jul-Sep; normal = 2017-2024 mean. Habitat flag from ShoreZone (bull kelp NER, giant kelp MAC, eelgrass ZOS) + CRIMS kelp beds; region totals use kelp-mapped shore only. Satellite screening of surface canopy, not a field survey; not yet validated against Hakai/UVic field maps. Contains modified Copernicus Sentinel data; contains information licensed under the Open Government Licence - British Columbia; tide EOT20 (CC BY 4.0).';
+server.tool(
+  'kelp_canopy_point',
+  'BC Coast Kelp Canopy Index for the coastline segment nearest a point: latest summer and latest month floating kelp canopy hectares vs the 2017-2024 normal, persistent canopy footprint, ShoreZone/CRIMS habitat flag. For marine consultants, habitat-offset and blue-carbon projects, seaweed farms and guardian programs. Free (20 lookups/day).' + KELP_NOTE,
+  KELP_LOC, async (a) => stormCall('point', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_regions',
+  'BC Coast Kelp Canopy Index region totals (Haida Gwaii, North Coast, Central Coast, North Island & Johnstone Strait, West Coast Vancouver Island, Juan de Fuca & Victoria, Salish Sea, BC coast) for the latest summer, or summer=YYYY, or month=YYYY-MM, vs normal. Free.' + KELP_NOTE,
+  { summer: z.number().int().optional().describe('Summer year, 2017 or later'), month: z.string().optional().describe('YYYY-MM, May-Oct') }, async (a) => stormCall('regions', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_segment',
+  'BC Coast Kelp Canopy Index full card for one ~1 km coastline segment: geometry, habitat flags, every summer since 2017 with % of normal, monthly normals. Needs a Kelp Canopy Pro key (DRIFTWEST_STORM_KEY).' + KELP_NOTE,
+  KELP_LOC, async (a) => stormCall('segment', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_months',
+  'BC Coast Kelp Canopy Index monthly history (May-Oct, 2017 on) for one segment: canopy ha, normal, % of normal, clear and mid-tide looks, best look date and tide. CSV available. Needs a Kelp Canopy Pro key.' + KELP_NOTE,
+  { ...KELP_LOC, from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), format: z.enum(['json', 'csv']).optional() }, async (a) => stormCall('months', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_area',
+  'BC Coast Kelp Canopy Index project area: every coastline segment within radius_km (0.5-10) of a point summed per summer and month vs normal, with habitat mix and segment ids. A consultant baseline / before-after in one call (terminal footprint, lease, offset site). Needs a Kelp Canopy Pro key.' + KELP_NOTE,
+  { lat: z.number().describe('Latitude'), lon: z.number().describe('Longitude'), radius_km: z.number().optional().describe('0.5-10, default 3') }, async (a) => stormCall('area', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_region',
+  'BC Coast Kelp Canopy Index series for one region (or "BC coast"): every summer and month since 2017, canopy ha vs normal over kelp-mapped shore. Needs a Kelp Canopy Pro key.' + KELP_NOTE,
+  { region: z.string().optional().describe('Region name or part of it: haida, north coast, central, johnstone, west coast, juan, salish, BC coast') }, async (a) => stormCall('region', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_rank',
+  'BC Coast Kelp Canopy Index biggest losses (or gains, order=gain) vs normal among kelp-mapped segments for a summer or month, optionally in one region. Where did the canopy go? Needs a Kelp Canopy Pro key.' + KELP_NOTE,
+  { region: z.string().optional(), summer: z.number().int().optional(), month: z.string().optional().describe('YYYY-MM'), order: z.enum(['loss', 'gain']).optional(), min_normal_ha: z.number().optional().describe('Skip segments with a smaller normal, default 1 ha'), limit: z.number().int().optional() },
+  async (a) => stormCall('rank', a, 'kelp-canopy')
+);
+server.tool(
+  'kelp_canopy_heat',
+  'BC Coast Kelp Canopy Index vs marine heat: each summer\'s canopy at a segment next to May-Sep surface marine-heatwave days and mean SST anomaly at the nearest NOAA CoralTemp cell, with the correlation. Needs the Kelp Canopy + Marine Heat key ($69/mo).' + KELP_NOTE,
+  KELP_LOC, async (a) => stormCall('heat', a, 'kelp-canopy')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──

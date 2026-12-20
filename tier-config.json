@@ -180,7 +180,15 @@
         "river_ice_winters",
         "river_ice_breakup",
         "river_ice_winter",
-        "river_ice_province"
+        "river_ice_province",
+        "kelp_canopy_point",
+        "kelp_canopy_regions",
+        "kelp_canopy_segment",
+        "kelp_canopy_months",
+        "kelp_canopy_area",
+        "kelp_canopy_region",
+        "kelp_canopy_rank",
+        "kelp_canopy_heat"
       ]
     },
     "pro": {
