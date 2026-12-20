@@ -959,6 +959,28 @@ server.tool(
   },
   async (a) => stormCall('sightings', a, 'whale-risk')
 );
+server.tool(
+  'whale_risk_anomaly',
+  'BC Whale Strike-Risk Grid: whale sightings vs normal, from Happywhale photo-ID records plus clean-licence GBIF sightings. Point mode (lat, lon, radius_km): encounters per year around the spot, expected encounters from the spot\'s 2015–2024 share of the coast total, x_normal (1 = normal share, which cancels coast-wide growth in observers) and local_mix (species share vs its normal share there, a second effort check). Bbox mode (bbox, year): the same per 5 km cell for one year. Species humpback, grey or all. Encounter = one day per ~1 km spot, not animals. Sightings follow observer effort, not abundance; low_count flags noise. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    lat: z.number().optional().describe('Latitude (point mode, with lon)'),
+    lon: z.number().optional().describe('Longitude'),
+    radius_km: z.number().min(2).max(50).optional().describe('Point mode radius km (default 10)'),
+    from: z.number().int().optional().describe('Point mode: first year to list (default 2010)'),
+    bbox: z.string().optional().describe('Bbox mode instead of lat/lon: lat0,lon0,lat1,lon1'),
+    year: z.number().int().optional().describe('Bbox mode year (default latest)'),
+    species: z.enum(['humpback', 'grey', 'all']).optional().describe('Default humpback')
+  },
+  async (a) => stormCall('anomaly', a, 'whale-risk')
+);
+server.tool(
+  'whale_risk_arrival',
+  'BC Whale Strike-Risk Grid: humpback season dates per BC coast area (Haro Strait, Victoria, Swiftsure, south and north Strait of Georgia, Johnstone Strait, Wright Sound/Douglas Channel), from Happywhale photo-ID plus clean-licence GBIF sightings. Each year: arrive (10th percentile date), peak (median), depart (90th percentile) and days earlier/later than the 2015–2024 normal. No area = every area with its normal and latest year; area = every year. Dates follow when people are on the water, so compare years with each other rather than reading them as true migration dates. Needs a Whale Strike-Risk Pro key (DRIFTWEST_STORM_KEY).',
+  {
+    area: z.enum(['haro', 'victoria', 'swiftsure', 'georgia_south', 'georgia_north', 'johnstone', 'wright']).optional().describe('Area id (omit for all areas)')
+  },
+  async ({ area }) => stormCall('arrival', { area }, 'whale-risk')
+);
 
 // ── BC Coast Marine Heatwave Days (driftwest.xyz/marine-heat.html) ──
 const HEAT_LOC = {
