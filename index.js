@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index', 'seed-land': 'Alberta Seed Field Land History' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -1985,6 +1985,46 @@ server.tool(
   'kelp_canopy_heat',
   'BC Coast Kelp Canopy Index vs marine heat: each summer\'s canopy at a segment next to May-Sep surface marine-heatwave days and mean SST anomaly at the nearest NOAA CoralTemp cell, with the correlation. Needs the Kelp Canopy + Marine Heat key ($69/mo).' + KELP_NOTE,
   KELP_LOC, async (a) => stormCall('heat', a, 'kelp-canopy')
+);
+
+// ── Alberta Seed Field Land History (driftwest.xyz/seed-land.html) ──
+const SEED_Q = {
+  lld: z.string().optional().describe('Alberta legal land description of a quarter section, QS-SEC-TWP-RGE-W<meridian>, e.g. "NE-12-40-20-W4" (also "NE 12-40-20 W4M")'),
+  lat: z.number().optional().describe('Or latitude (49 to 60)'),
+  lon: z.number().optional().describe('and longitude (-120 to -110)')
+};
+const SEED_CROP = z.string().optional().describe('Crop kind: canola, wheat (all wheat incl. durum/winter), barley, oats, peas, lentils, faba, flax, other_pulses, mustard, soybeans, corn, potatoes, sugarbeets, rye_triticale, other_cereal, other_crop, fallow, pasture_forage (default canola)');
+const SEED_NOTE = ' Source: AAFC Annual Crop Inventory 30 m (2011->, one map per season, published ~6-7 months after harvest, so the grower must supply the most recent crop), rolled up per Alberta ATS quarter section (320,796 quarters in 2,249 farmed townships). A crop counts as grown on a quarter in a year when it covers >= 4.5 ha (50 pixels). Same-crop-last-year compares each 30 m pixel with the previous map. A PRE-SCREEN, NOT PROOF: map errors (oats mapped as wheat, winter/spring wheat or barley confusion, weak minor-pulse accuracy) can read as land history. Does not apply CSGA Circular 6 / CFIA rules (being revised): use years_since with your own rule table. Contains information licensed under the Open Government Licence - Canada (AAFC Annual Crop Inventory). Quarter outlines: Alberta Township System (OGL - Alberta).';
+server.tool(
+  'seed_land_quarter',
+  'Alberta Seed Field Land History for one quarter section (legal land description or lat/lon): crops on the latest AAFC map with ha, % of the quarter, same-crop-last-year flag and %, and the previous year that crop was grown there. For seed companies and SeCan/Canterra-type distributors vetting land for pedigreed seed contracts, seed growers renting land, agronomy retailers and crop insurers checking rotations. Free without a key (20 lookups/day).' + SEED_NOTE,
+  SEED_Q, async (a) => stormCall('quarter', a, 'seed-land')
+);
+server.tool(
+  'seed_land_since',
+  'Alberta Seed Field Land History: years since each crop kind (canola, wheat, barley, oats, peas, lentils, faba, flax, pulses, mustard, corn, potatoes, fallow, pasture/forage...) was last grown on one quarter section, 2011 to the latest map, plus the latest map\'s crops with same-crop-last-year flags. Needs a Seed Land History Pro key (DRIFTWEST_STORM_KEY).' + SEED_NOTE,
+  SEED_Q, async (a) => stormCall('since', a, 'seed-land')
+);
+server.tool(
+  'seed_land_history',
+  'Alberta Seed Field Land History: the full year-by-year crop sequence 2011-> for one quarter section (each year: crops with ha, % of quarter, ha on the same crop as the year before, and whether it counts as grown). Needs a Seed Land History Pro key.' + SEED_NOTE,
+  SEED_Q, async (a) => stormCall('history', a, 'seed-land')
+);
+server.tool(
+  'seed_land_check',
+  'Alberta Seed Field Land History list check: screen up to 200 quarter sections (e.g. a seed-production contract land list) for one crop kind: last year grown, years since, in latest map, same-crop-last-year flag; with min_break, a pre-screen label using YOUR break rule (not CSGA\'s). CSV available. Needs a Seed Land History Pro key.' + SEED_NOTE,
+  { llds: z.string().describe('Quarters separated by ";" e.g. "NE-12-40-20-W4;SW-3-41-21-W4"'), crop: SEED_CROP, min_break: z.number().int().optional().describe('Your required break in map years (1-14), e.g. 4 for "no canola in the last 4 map years"'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('check', a, 'seed-land')
+);
+server.tool(
+  'seed_land_township',
+  'Alberta Seed Field Land History for every quarter in one ATS township: top crop on the latest map, last year a chosen crop kind was grown, years since, same-crop-last-year flag. Needs a Seed Land History Pro key.' + SEED_NOTE,
+  { township: z.string().describe('ATS township as TWP-RGE-W<meridian>, e.g. "40-20-W4"'), crop: SEED_CROP }, async (a) => stormCall('township', a, 'seed-land')
+);
+server.tool(
+  'seed_land_stats',
+  'Alberta Seed Field Land History rotation stats for Alberta or a StatCan crop region on the latest map: for each crop, % of its area on quarters where the same crop was last grown 1, 2, 3 or 4+ years earlier, and % of its pixels on the same crop last year. Free.' + SEED_NOTE,
+  { region: z.string().optional().describe('AB (default) or StatCan CAR id: 10, 20, 30, 40 (4A), 41 (4B), 50, 60, 70 (Peace)') }, async (a) => stormCall('stats', a, 'seed-land')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
