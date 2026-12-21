@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index', 'seed-land': 'Alberta Seed Field Land History' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2025,6 +2025,59 @@ server.tool(
   'seed_land_stats',
   'Alberta Seed Field Land History rotation stats for Alberta or a StatCan crop region on the latest map: for each crop, % of its area on quarters where the same crop was last grown 1, 2, 3 or 4+ years earlier, and % of its pixels on the same crop last year. Free.' + SEED_NOTE,
   { region: z.string().optional().describe('AB (default) or StatCan CAR id: 10, 20, 30, 40 (4A), 41 (4B), 50, 60, 70 (Peace)') }, async (a) => stormCall('stats', a, 'seed-land')
+);
+
+// ── Alberta Seed-Lot Frost Risk (driftwest.xyz/seed-frost.html) ──
+const SFR_LOC = {
+  lat: z.number().optional().describe('Latitude (49 to 60)'),
+  lon: z.number().optional().describe('and longitude (-120 to -110)'),
+  lld: z.string().optional().describe('Or an Alberta legal land description of a quarter, e.g. "NE-12-40-20-W4" (farmed townships)'),
+  township: z.string().optional().describe('Or an ATS township, TWP-RGE-W<meridian>, e.g. "40-20-W4"'),
+  town: z.string().optional().describe('Or an Alberta town, e.g. "Lacombe", "Grande Prairie", "Fairview"'),
+};
+const SFR_YEAR = z.number().int().optional().describe('Harvest year 2010 on (default: latest)');
+const SFR_NOTE = ' Per ~25 km ERA5 cell (1,562 Alberta cells), harvest years 2010 on: first killing frost (an hour <= -2 C, ERA5 hourly 2 m temp) and light frost (<= 0 C) after Aug 1, frost hours Aug 1 - Sep 15, wet days (>= 1 mm) and soak days (>= 5 mm) Aug 15 - Oct 15 (ERA5 rain), hail-likely days Jul 15 - Sep 15 (GOES GLM, 2018 on), each vs the cell normal (frost and rain 2010-2025, hail 2019-2025), and a 0-100 seed-quality risk score (frost <= 50 + rain above normal <= 35 + hail above normal <= 15) with a vigour_test_flag. ERA5 lags ~3 months; Aug 1 - Nov 1 the current season fills from ECCC RDPS 10 km hours and an 84 h frost outlook. A SCREEN for which seed lots to vigour-test first, not a germination result or grade: ERA5 cells miss frost pockets and valleys, and crop stage is unknown. Contains modified Copernicus Climate Change Service information; neither the European Commission nor ECMWF is responsible for any use made of it. Live: Data Source: Environment and Climate Change Canada.';
+server.tool(
+  'seed_frost_point',
+  'Alberta Seed-Lot Frost Risk for one place (lat/lon, legal land description, township or town): normal killing-frost date (median, 1-in-10 early/late, earliest year), normal frost hours before Sep 15, harvest wet days and hail-likely days, normal risk score, plus the latest harvest\'s frost date, wet days vs normal, hail and score band. For pedigreed seed growers, seed companies (SeCan, FP Genetics, Canterra, BrettYoung) sourcing next year\'s seed, seed labs planning vigour tests, and retailers. Free without a key (20 lookups/day).' + SFR_NOTE,
+  SFR_LOC, async (a) => stormCall('point', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_towns',
+  'Alberta Seed-Lot Frost Risk for 18 seed-growing towns (Lacombe, Red Deer, Olds, Camrose, Vegreville, Westlock, Grande Prairie, Fairview, Falher, Lethbridge...) for one harvest year: killing frost date, frost by Sep 15, wet days vs normal, hail, risk score and band. Free.' + SFR_NOTE,
+  { year: SFR_YEAR }, async (a) => stormCall('towns', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_season',
+  'Alberta Seed-Lot Frost Risk: every harvest year 2010 on for one cell (killing and light frost dates, frost hours to Sep 15, lowest temp, wet/soak days and rain vs normal, longest wet run, hail-likely days, score points and band, vigour_test_flag) plus normals and, Aug-Oct, the RDPS frost outlook. Needs a Seed-Lot Frost Risk Pro key (DRIFTWEST_STORM_KEY).' + SFR_NOTE,
+  SFR_LOC, async (a) => stormCall('season', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_days',
+  'Alberta Seed-Lot Frost Risk daily rows Aug 1 - Oct 31 for one cell and harvest year: lowest hourly temp, hours <= -2 C and <= 0 C, rain mm. Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
+  { ...SFR_LOC, year: SFR_YEAR }, async (a) => stormCall('days', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_check',
+  'Alberta Seed-Lot Frost Risk list check: screen up to 200 seed lots by origin (legal land descriptions, townships or "lat,lon", separated by ";") for one harvest year: killing frost date, frost by Sep 15, wet days vs normal, hail, score, band and vigour_test_flag (killing frost by Sep 25, 5+ wet days over normal, or 2+ hail days over normal). Tells a seed buyer or lab which lots to vigour-test first. Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
+  { list: z.string().describe('Lots separated by ";" e.g. "NE-12-40-20-W4;SW-3-41-21-W4;40-20-W4;55.17,-118.8"'), year: SFR_YEAR },
+  async (a) => stormCall('check', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_grid',
+  'Alberta Seed-Lot Frost Risk for every cell in a box (default all Alberta, 1,562 cells) for one harvest year: score, band, frost date and hours, wet days vs normal, hail. CSV available. Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
+  { year: SFR_YEAR, south: z.number().optional(), north: z.number().optional(), west: z.number().optional(), east: z.number().optional(), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('grid', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_rank',
+  'Alberta Seed-Lot Frost Risk: the highest-risk cells for a harvest year (where seed lots most need a vigour test), with nearest town, score, frost date and wet days vs normal. Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
+  { year: SFR_YEAR, n: z.number().int().optional().describe('1-200, default 25') }, async (a) => stormCall('rank', a, 'seed-frost')
+);
+server.tool(
+  'seed_frost_province',
+  'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
+  {}, async (a) => stormCall('province', a, 'seed-frost')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
