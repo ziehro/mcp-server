@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'kelp-canopy': 'BC Coast Kelp Canopy Index', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2078,6 +2078,54 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC Wildfire Near-Miss Index (driftwest.xyz/near-miss.html) ──
+const NM_LOC = {
+  lat: z.number().optional().describe('Latitude (48 to 60), best for an address'),
+  lon: z.number().optional().describe('and longitude (-139 to -114)'),
+  postal: z.string().optional().describe('Or a BC postal code or its first three characters, e.g. "V4T" (measured from the rough centre)'),
+  town: z.string().optional().describe('Or a BC town, e.g. "Summerland", "West Kelowna", "Lytton"'),
+};
+const NM_NOTE = ' BC Wildfire Service fires of 20 ha or more since 1977 (5,662), distance to the nearest mapped edge (0 = inside), last 10 fire seasons vs the 40 before, checked daily. Recorded fires with no mapped outline (about 40% in 1997-2006, 3% in the last 10 seasons) are placed as a circle of their recorded size and labelled outline=false, so past and present compare fairly. A COUNT OF PAST FIRES, not a forecast or a risk rating: it ignores fuel, slope, wind, building materials and fire response, and recently burned land can be less likely to burn again. Fires outside BC are not counted (see in_bc_pct / caveats near borders). Not to be used for legal purposes. Not for a fire burning now: use BC Wildfire Service. Contains information licensed under the Open Government Licence - British Columbia; place centres from GeoNames (CC BY 4.0).';
+server.tool(
+  'near_miss_point',
+  'BC Wildfire Near-Miss Index for one place (lat/lon, postal area or town): how many wildfires came within 5, 10 and 20 km and the closest approach in km, last 10 fire seasons vs the 40 before, with a count band. Answers "is this address in fire country?" for insurance brokers and MGAs, home inspectors, FireSmart contractors, mortgage and property due diligence. Free without a key (20 lookups/day).' + NM_NOTE,
+  NM_LOC, async (a) => stormCall('point', a, 'near-miss')
+);
+server.tool(
+  'near_miss_towns',
+  'BC Wildfire Near-Miss Index for 28 BC towns (West Kelowna, Penticton, Summerland, Kamloops, Lytton, Williams Lake, Prince George, Fort St. John, Cranbrook, Vancouver...): fires within 5, 10 and 20 km, closest approach and % of land within 10 km burned, last 10 seasons vs the 40 before. Free.' + NM_NOTE,
+  {}, async (a) => stormCall('towns', a, 'near-miss')
+);
+server.tool(
+  'near_miss_report',
+  'BC Wildfire Near-Miss Index full report for one place: every fire within 20 km since 1977 by name, date, size, cause and distance, distinct fire years, % of land within 10 km burned, and a count per decade. Needs a Wildfire Near-Miss Pro key (DRIFTWEST_STORM_KEY).' + NM_NOTE,
+  NM_LOC, async (a) => stormCall('report', a, 'near-miss')
+);
+server.tool(
+  'near_miss_fires',
+  'BC Wildfire Near-Miss Index: list the fires within a chosen radius (1-50 km) of a place, nearest first, since a chosen year. Needs a Wildfire Near-Miss Pro key.' + NM_NOTE,
+  { ...NM_LOC, radius_km: z.number().optional().describe('1-50, default 20'), from: z.number().int().optional().describe('First year, 1977 on (default 1977)') },
+  async (a) => stormCall('fires', a, 'near-miss')
+);
+server.tool(
+  'near_miss_check',
+  'BC Wildfire Near-Miss Index scored sheet: up to 200 places at once (lat,lon pairs, postal codes or towns), one row each with counts, distinct years, closest approach, burned share, past comparison, band and caveats. For a broker or MGA book of properties. CSV available. Needs a Wildfire Near-Miss Pro key.' + NM_NOTE,
+  { list: z.string().describe('Places separated by ";" e.g. "49.6006,-119.6778;V4T;Lytton"'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('check', a, 'near-miss')
+);
+server.tool(
+  'near_miss_rank',
+  'BC Wildfire Near-Miss Index ranking of BC towns or postal areas by fires within 20 km, closest approach, burned share, or change vs an average past decade. Needs a Wildfire Near-Miss Pro key.' + NM_NOTE,
+  { kind: z.enum(['town', 'postal']).optional(), by: z.enum(['fires', 'closest', 'burned', 'change']).optional(), n: z.number().int().optional().describe('1-200, default 25'), min_pop: z.number().int().optional().describe('Towns only: minimum population, e.g. 1000') },
+  async (a) => stormCall('rank', a, 'near-miss')
+);
+server.tool(
+  'near_miss_grid',
+  'BC Wildfire Near-Miss Index for every 1 km cell in a box (up to 10,000 cells): counts, distinct years, closest approach and burned share, last 10 seasons and the 40 before. CSV available. Needs a Wildfire Near-Miss Pro key.' + NM_NOTE,
+  { bbox: z.string().describe('lat0,lon0,lat1,lon1 e.g. "49.5,-119.9,49.9,-119.4"'), format: z.enum(['json', 'csv']).optional() },
+  async (a) => stormCall('grid', a, 'near-miss')
 );
 
 // ── BC Atmospheric-River Rain Days (driftwest.xyz/rain-days.html) ──
