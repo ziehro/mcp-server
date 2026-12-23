@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2029,6 +2029,67 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── Alberta Data-Centre Cooling Hours (driftwest.xyz/cooling-hours.html) ──
+const COOL_LOC = {
+  town: z.string().optional().describe('Alberta town, e.g. "Medicine Hat"'),
+  lat: z.number().optional().describe('Or latitude, 49 to 60 (Alberta only)'),
+  lon: z.number().optional().describe('Longitude, -120 to -110'),
+  elev_m: z.number().optional().describe('Site elevation in metres (default: terrain height at the point)')
+};
+const COOL_CSV = z.enum(['json', 'csv']).optional();
+const COOL_NOTE = ' Modelled, not measured at the site: ERA5 hourly 2 m temperature moved to the site elevation; at 12 held-back ECCC stations average hours >= 25 °C were typically 12% off. Normal = 2010–2025. Dry bulb only (no humidity), not an ASHRAE value or engineering design basis.';
+const COOL_PRO = ' Needs a Data-Centre Cooling Hours Pro key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'cooling_hours_point',
+  'Alberta Data-Centre Cooling Hours for one site or town: hours a year at or below 18 °C (free cooling) and at or above 25 °C and 30 °C (dry coolers and gas turbines lose capacity), 1% design-hot temperature, longest hot run and hot spell in a normal year, plus this year to date, last year and the RDPS outlook. For data-centre site selection, cooling engineers and on-site gas power. Free without a key (20 lookups/day).' + COOL_NOTE,
+  COOL_LOC, async (a) => stormCall('point', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_towns',
+  'Alberta Data-Centre Cooling Hours: 125 Alberta towns side by side, normal-year hours <= 18, >= 25 and >= 30 °C, design-hot temperature, longest hot runs and last year. Free without a key.' + COOL_NOTE,
+  { min_pop: z.number().int().optional().describe('Only towns with at least this population') }, async (a) => stormCall('towns', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_check',
+  'Alberta Data-Centre Cooling Hours station test: the feed vs ECCC stations (12 held back, 40 used in development, 9 above 1,300 m), with errors for each number and what failed. Free without a key.',
+  {}, async (a) => stormCall('check', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_compare',
+  'Rank up to 25 Alberta sites from coolest to hottest: normal-year hours >= 25 and >= 30 °C, hours <= 18 °C, design-hot temperature, hot runs, hottest year and this year vs normal.' + COOL_PRO + COOL_NOTE,
+  { sites: z.string().describe('lat,lon[,elev_m][,name] separated by ";", e.g. "50.42,-112.64,Lomond;53.8,-113.5,Sturgeon"'), format: COOL_CSV }, async (a) => stormCall('compare', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_years',
+  'Alberta Data-Centre Cooling Hours, every full year since 2010 for one site vs normal, plus this year to date.' + COOL_PRO + COOL_NOTE,
+  { ...COOL_LOC, format: COOL_CSV }, async (a) => stormCall('years', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_months',
+  'Alberta Data-Centre Cooling Hours by month for one site vs normal; months or days not held yet are marked.' + COOL_PRO + COOL_NOTE,
+  { ...COOL_LOC, from: z.number().int().optional().describe('First year (default last year)'), to: z.number().int().optional().describe('Last year (default this year)'), format: COOL_CSV }, async (a) => stormCall('months', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_days',
+  'Alberta Data-Centre Cooling Hours by day for one site, with the daily high and the source of each day (era5, rdps or forecast). Up to 400 days per call.' + COOL_PRO + COOL_NOTE,
+  { ...COOL_LOC, from: z.string().optional().describe('YYYY-MM-DD, 2010-01-01 or later'), to: z.string().optional().describe('YYYY-MM-DD'), format: COOL_CSV }, async (a) => stormCall('days', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_normals',
+  'Alberta Data-Centre Cooling Hours normals by month (2010–2025) for one site, with the lowest and highest year of hours >= 25 °C.' + COOL_PRO + COOL_NOTE,
+  { ...COOL_LOC, format: COOL_CSV }, async (a) => stormCall('normals', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_outlook',
+  'Alberta Data-Centre Cooling Hours for the next ~3 days at one site, from the ECCC RDPS model (not yet tested in summer).' + COOL_PRO + COOL_NOTE,
+  { ...COOL_LOC, format: COOL_CSV }, async (a) => stormCall('outlook', a, 'cooling-hours')
+);
+server.tool(
+  'cooling_hours_grid',
+  'Alberta Data-Centre Cooling Hours for every ~25 km cell (1,562, each at its own mean height): the normal year, one year, or one month vs normal; optional bbox.' + COOL_PRO + COOL_NOTE,
+  { year: z.number().int().optional().describe('2010 or later'), month: z.string().optional().describe('Or YYYY-MM'), bbox: z.string().optional().describe('lat0,lon0,lat1,lon1'), format: COOL_CSV }, async (a) => stormCall('grid', a, 'cooling-hours')
 );
 
 // ── BC Wildfire Near-Miss Index (driftwest.xyz/near-miss.html) ──
