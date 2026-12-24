@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2029,6 +2029,67 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC Snowpack Catch-Up Odds (driftwest.xyz/snowpack-odds.html) ──
+const SWE_ST = {
+  station: z.string().optional().describe('Station id or name, e.g. "2F05P" or "Mission Creek"'),
+  lat: z.number().optional().describe('Or latitude (British Columbia): uses the nearest station'),
+  lon: z.number().optional().describe('and longitude')
+};
+const SWE_ANY = { ...SWE_ST, basin: z.string().optional().describe('BC snow survey basin, e.g. "Okanagan", "Upper Columbia"') };
+const SWE_CSV = z.enum(['json', 'csv']).optional();
+const SWE_NOTE = ' Statistical odds from past winters shifted for El Niño, not a forecast; on held-back winters 2012–2026 odds of 40–75% ran too hopeful. Normal = 1991–2020. Not for flood, avalanche or safety decisions.';
+const SWE_PRO = ' Needs a Snowpack Catch-Up Odds Pro key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'snowpack_point',
+  "BC Snowpack Catch-Up Odds. One BC snow station, the station nearest a lat/lon, or one river basin: snow water (mm), % of normal, rank against past winters, melt-loss days and odds of reaching 90% of normal by April 1. Free without a key (20 lookups/day)." + SWE_NOTE,
+  SWE_ANY, async (a) => stormCall('point', a, 'snowpack')
+);
+server.tool(
+  'snowpack_basins',
+  "BC Snowpack Catch-Up Odds. All BC snow survey basins, lowest % of normal first, with rank, odds of 90% of normal by April 1 and how many stations each rests on. Free without a key." + SWE_NOTE,
+  {}, async (a) => stormCall('basins', a, 'snowpack')
+);
+server.tool(
+  'snowpack_stations',
+  "BC Snowpack Catch-Up Odds. All active BC automated snow stations with location, basin, operator, today's reading and sensor status (ok, watch, short_record, fault, offline). Free without a key." + SWE_NOTE,
+  { basin: SWE_ANY.basin }, async (a) => stormCall('stations', a, 'snowpack')
+);
+server.tool(
+  'snowpack_check',
+  "BC Snowpack Catch-Up Odds. Track record of the odds: blind test on winters 2012–2026 by date and odds band, stations and basins. Free without a key." + SWE_NOTE,
+  {}, async (a) => stormCall('check', a, 'snowpack')
+);
+server.tool(
+  'snowpack_sheet',
+  "BC Snowpack Catch-Up Odds. Every BC snow station with a normal in one table, lowest odds first: snow water, % of normal, odds of 70, 90 and 100% by April 1, likely April 1 range in mm, mm still needed vs the usual gain." + SWE_PRO + SWE_NOTE,
+  { basin: SWE_ANY.basin, format: SWE_CSV }, async (a) => stormCall('sheet', a, 'snowpack')
+);
+server.tool(
+  'snowpack_outlook',
+  "BC Snowpack Catch-Up Odds. Odds of ending at 50% to 120% of the April 1 normal for one station or basin, the likely April 1 range, what is still needed, and the odds without El Niño." + SWE_PRO + SWE_NOTE,
+  { ...SWE_ANY, format: SWE_CSV }, async (a) => stormCall('outlook', a, 'snowpack')
+);
+server.tool(
+  'snowpack_trend',
+  "BC Snowpack Catch-Up Odds. How the odds of 90% by April 1 have moved day by day this winter (from November 15) for one station or basin." + SWE_PRO + SWE_NOTE,
+  { ...SWE_ANY, format: SWE_CSV }, async (a) => stormCall('trend', a, 'snowpack')
+);
+server.tool(
+  'snowpack_days',
+  "BC Snowpack Catch-Up Odds. Daily snow water vs normal for one station, October to June, back to its first winter; up to 3 winters per call." + SWE_PRO + SWE_NOTE,
+  { ...SWE_ST, from: z.string().optional().describe('YYYY-MM-DD'), to: z.string().optional().describe('YYYY-MM-DD'), format: SWE_CSV }, async (a) => stormCall('days', a, 'snowpack')
+);
+server.tool(
+  'snowpack_winters',
+  "BC Snowpack Catch-Up Odds. Every winter on record for one station: snow water on Dec 1, Jan 1, Feb 1, Mar 1, April 1 and May 1, peak and peak date." + SWE_PRO + SWE_NOTE,
+  { ...SWE_ST, format: SWE_CSV }, async (a) => stormCall('winters', a, 'snowpack')
+);
+server.tool(
+  'snowpack_normals',
+  "BC Snowpack Catch-Up Odds. Day-by-day 1991–2020 normal for one station with 1-in-10 low and high." + SWE_PRO + SWE_NOTE,
+  { ...SWE_ST, format: SWE_CSV }, async (a) => stormCall('normals', a, 'snowpack')
 );
 
 // ── Alberta Data-Centre Cooling Hours (driftwest.xyz/cooling-hours.html) ──
