@@ -667,8 +667,8 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
-    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product;
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -2029,6 +2029,72 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── Alberta 10-Year Extreme Weather Check (driftwest.xyz/extreme-weather-check.html) ──
+const XW_SITE = {
+  lat: z.number().optional().describe('Latitude (Alberta)'), lon: z.number().optional().describe('Longitude'),
+  town: z.string().optional().describe('Or an Alberta town'), station: z.string().optional().describe('Or an Environment Canada station, climate id or name, e.g. "3012209"')
+};
+const XW_WHEN = { date: z.string().optional().describe('YYYY-MM-DD, last day of the event, 2016-01-01 or later; default the newest day held'), from: z.string().optional().describe('YYYY-MM-DD, first day of an event of several days, so it is not compared with itself') };
+const XW_TEST = z.string().optional().describe('Comma list of rain1, rain3, rain5, rain30, hot, cold, gust; default all');
+const XW_CSV = z.enum(['json', 'csv']).optional();
+const XW_NOTE = ' Covers only the 10-year record part of the "Extreme Weather" definition in Alberta Infrastructure\'s April 2026 contract templates. Not legal advice, and a beaten mark does not mean a claim succeeds.';
+const XW_PRO = ' Needs an Extreme Weather Check Pro key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'extreme_weather_point',
+  "Alberta 10-Year Extreme Weather Check. One Alberta site (lat/lon or town) or station and one date or event: did 1, 3, 5 or 30-day rain, the day's high, the day's low or the top gust beat everything the nearest usable Environment Canada station recorded in the previous 10 years? Gives yes, no, check or unknown per measure, the mark to beat, its date and the margin. For an event of several days give from and date. Free without a key (20 lookups/day)." + XW_NOTE,
+  { ...XW_SITE, ...XW_WHEN, test: XW_TEST }, async (a) => stormCall('point', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_stations',
+  "Alberta 10-Year Extreme Weather Check. All reporting Alberta stations with location and how much of the last 10 years each holds for rain, heat, cold and gust. Free without a key." + XW_NOTE,
+  {}, async (a) => stormCall('stations', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_beaten',
+  "Alberta 10-Year Extreme Weather Check. How many Alberta stations beat a 10-year mark in a given year, by measure, with the biggest beat of each. Free without a key." + XW_NOTE,
+  { year: z.number().int().optional().describe("2016 or later, default this year") }, async (a) => stormCall('beaten', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_suspect',
+  "Alberta 10-Year Extreme Weather Check. Station readings that look wrong next to their neighbours, with the reason. Every check is run with and without them. Free without a key." + XW_NOTE,
+  { station: XW_SITE.station }, async (a) => stormCall('suspect', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_nearby',
+  "Alberta 10-Year Extreme Weather Check. The same check at the nearest stations side by side (closed ones included), because the answer can change with the station." + XW_PRO + XW_NOTE,
+  { ...XW_SITE, ...XW_WHEN, test: XW_TEST, n: z.number().int().min(1).max(12).optional().describe("Stations per measure, default 6"), format: XW_CSV }, async (a) => stormCall('nearby', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_compare',
+  "Alberta 10-Year Extreme Weather Check. Your own site gauge reading against the 10-year marks at the nearest stations, at the event and, if given, as of the proposal date." + XW_PRO + XW_NOTE,
+  { lat: XW_SITE.lat, lon: XW_SITE.lon, town: XW_SITE.town, ...XW_WHEN, test: z.enum(["rain1", "rain3", "rain5", "rain30", "hot", "cold", "gust"]).describe("Measure"), site_value: z.number().describe("Your reading in mm, °C or km/h"), proposal_date: z.string().optional().describe("YYYY-MM-DD"), format: XW_CSV }, async (a) => stormCall('compare', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_marks',
+  "Alberta 10-Year Extreme Weather Check. Today's 10-year marks: what a new event would have to beat at one station, near a site, or at every reporting station. For pricing weather risk in a bid." + XW_PRO + XW_NOTE,
+  { ...XW_SITE, test: XW_TEST, format: XW_CSV }, async (a) => stormCall('marks', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_events',
+  "Alberta 10-Year Extreme Weather Check. Every time a 10-year mark was beaten since 2016 at one station or within km of a site." + XW_PRO + XW_NOTE,
+  { ...XW_SITE, km: z.number().min(1).max(150).optional().describe("Radius, default 50"), test: XW_TEST, format: XW_CSV }, async (a) => stormCall('events', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_days',
+  "Alberta 10-Year Extreme Weather Check. Daily rain, high, low and top gust for one station, 2006 on, with suspect readings marked; up to 10 years per call." + XW_PRO + XW_NOTE,
+  { station: z.string().describe("Station id or name"), from: z.string().optional().describe("YYYY-MM-DD"), to: z.string().optional().describe("YYYY-MM-DD"), format: XW_CSV }, async (a) => stormCall('days', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_sites',
+  "Alberta 10-Year Extreme Weather Check. Up to 25 sites checked for one date or event in one call." + XW_PRO + XW_NOTE,
+  { sites: z.string().describe("lat,lon,name;lat,lon,name"), ...XW_WHEN, test: XW_TEST, format: XW_CSV }, async (a) => stormCall('sites', a, 'extreme-weather')
+);
+server.tool(
+  'extreme_weather_report',
+  "Alberta 10-Year Extreme Weather Check. Everything in the PDF site report as JSON, or pdf=1 for a PDF link: results, biggest past periods, other stations, daily readings, contract wording. Firm tier only ($1.5k/yr), or buy one report for $99 on the page." + XW_NOTE,
+  { lat: XW_SITE.lat, lon: XW_SITE.lon, town: XW_SITE.town, ...XW_WHEN, label: z.string().max(60).optional().describe("Name printed on the report"), pdf: z.enum(["1"]).optional() }, async (a) => stormCall('report', a, 'extreme-weather')
 );
 
 // ── BC Snowpack Catch-Up Odds (driftwest.xyz/snowpack-odds.html) ──
