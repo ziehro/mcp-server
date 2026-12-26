@@ -667,8 +667,8 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
-    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product;
+    const name = { insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -2029,6 +2029,75 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── Western Canada Insolvency Rate Map (driftwest.xyz/insolvency-map.html) ──
+const INS_A = { fsa: z.string().describe('First 3 characters of a BC or Alberta postal code, e.g. V1Y') };
+const INS_M = z.string().optional().describe('YYYY-MM, the last month of the 12; default latest');
+const INS_P = z.enum(['BC', 'AB']).optional().describe('Default both');
+const INS_L = z.string().describe('Comma-separated postal areas, optionally with a number held: V1Y:120,V4B:30');
+const INS_CSV = z.enum(['json', 'csv']).optional();
+const INS_NOTE = ' Consumer bankruptcies + proposals, 12-month totals from federal filings; resident counts are estimates; counts under 5 are hidden. Not a forecast. For areas, never for approving, refusing or pricing credit for a person.';
+const INS_PRO = ' Needs an Insolvency Rate Map Pro key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'insolvency_point',
+  "Western Canada Insolvency Rate Map. One postal area: filings in the last 12 months, rate per 1,000 residents with its 90% range, rank in the province and the typical area. Free without a key (20 lookups/day)." + INS_NOTE,
+  { fsa: INS_A.fsa.optional(), lat: z.number().optional().describe("Or latitude (nearest area centre)"), lon: z.number().optional().describe("and longitude") }, async (a) => stormCall('point', a, 'insolvency')
+);
+server.tool(
+  'insolvency_now',
+  "Western Canada Insolvency Rate Map. BC and Alberta totals for the last 12 months: filings, change on last year, rate, typical area, and how many areas rose or fell by more than normal wobble. Free without a key." + INS_NOTE,
+  {}, async (a) => stormCall('now', a, 'insolvency')
+);
+server.tool(
+  'insolvency_check',
+  "Western Canada Insolvency Rate Map. How the numbers were checked: against the yearly federal files, the wobble test, and whether past rises held. Free without a key." + INS_NOTE,
+  {}, async (a) => stormCall('check', a, 'insolvency')
+);
+server.tool(
+  'insolvency_area',
+  "Western Canada Insolvency Rate Map. One postal area in full: change on last year with the wobble flag, bankruptcies and proposals, change since 2019, and history." + INS_PRO + INS_NOTE,
+  { ...INS_A, month: INS_M, history: z.enum(["0", "all"]).optional().describe("0 = none, all = every month since 2013; default yearly points plus 24 months"), format: INS_CSV }, async (a) => stormCall('area', a, 'insolvency')
+);
+server.tool(
+  'insolvency_table',
+  "Western Canada Insolvency Rate Map. Every postal area for one month: rate, range, rank, change and flags." + INS_PRO + INS_NOTE,
+  { province: INS_P, month: INS_M, format: INS_CSV }, async (a) => stormCall('table', a, 'insolvency')
+);
+server.tool(
+  'insolvency_movers',
+  "Western Canada Insolvency Rate Map. Areas whose filings changed by more than normal wobble, with how many flags chance alone would raise." + INS_PRO + INS_NOTE,
+  { province: INS_P, month: INS_M, level: z.enum(["clear", "possible"]).optional(), direction: z.enum(["rise", "fall"]).optional(), against: z.enum(["province"]).optional().describe("province = take out the province-wide change first"), format: INS_CSV }, async (a) => stormCall('movers', a, 'insolvency')
+);
+server.tool(
+  'insolvency_top',
+  "Western Canada Insolvency Rate Map. Areas with the highest or lowest rates." + INS_PRO + INS_NOTE,
+  { province: INS_P, month: INS_M, order: z.enum(["highest", "lowest"]).optional(), limit: z.number().min(1).max(200).optional() }, async (a) => stormCall('top', a, 'insolvency')
+);
+server.tool(
+  'insolvency_towns',
+  "Western Canada Insolvency Rate Map. The same numbers added up by town or city." + INS_PRO + INS_NOTE,
+  { province: INS_P, city: z.string().optional(), month: INS_M, format: INS_CSV }, async (a) => stormCall('towns', a, 'insolvency')
+);
+server.tool(
+  'insolvency_provinces',
+  "Western Canada Insolvency Rate Map. BC and Alberta, every month since 2013 (12-month totals)." + INS_PRO + INS_NOTE,
+  { province: INS_P, format: INS_CSV }, async (a) => stormCall('provinces', a, 'insolvency')
+);
+server.tool(
+  'insolvency_near',
+  "Western Canada Insolvency Rate Map. Areas within a distance of a postal area or point, for picking an office location." + INS_PRO + INS_NOTE,
+  { fsa: INS_A.fsa.optional(), lat: z.number().optional(), lon: z.number().optional(), km: z.number().min(1).max(300).optional().describe("Default 15"), month: INS_M }, async (a) => stormCall('near', a, 'insolvency')
+);
+server.tool(
+  'insolvency_portfolio',
+  "Western Canada Insolvency Rate Map. Your list of areas, weighted by loans or customers held: average rate, which are rising, and the share held in rising areas." + INS_PRO + INS_NOTE,
+  { areas: INS_L, month: INS_M, format: INS_CSV }, async (a) => stormCall('portfolio', a, 'insolvency')
+);
+server.tool(
+  'insolvency_sheet',
+  "Western Canada Insolvency Rate Map. The monthly sheet of your areas as CSV. Firm tier only ($1.5k/yr)." + INS_NOTE,
+  { areas: INS_L, month: INS_M }, async (a) => stormCall('sheet', a, 'insolvency')
 );
 
 // ── BC Mountain Highway Closure Hours (driftwest.xyz/highway-closures.html) ──
