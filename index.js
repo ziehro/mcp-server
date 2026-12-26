@@ -667,8 +667,8 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
-    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product;
+    const name = { 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -2029,6 +2029,81 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC Mountain Highway Closure Hours (driftwest.xyz/highway-closures.html) ──
+const ROAD_C = {
+  corridor: z.string().optional().describe('rogers-pass, kicking-horse, eagle-pass, fraser-canyon, coquihalla, merritt-kamloops, connector, hope-princeton, kootenay-pass, paulson, duffey-lake, sea-to-sky, skeena or pine-pass'),
+  lat: z.number().optional().describe('Or latitude: uses the nearest corridor within 60 km'), lon: z.number().optional().describe('and longitude')
+};
+const ROAD_CAUSE = z.enum(['avalanche', 'wildfire', 'slide_flood', 'crash', 'weather', 'downed_lines_trees', 'police', 'works', 'other']).optional().describe('Only this cause');
+const ROAD_CSV = z.enum(['json', 'csv']).optional();
+const ROAD_NOTE = ' Read from DriveBC posts, both directions fully closed, times as posted. Feb 1 to Dec 26, 2026 is only partly known, so those totals are "at least". Not for trip or safety decisions: check DriveBC.ca.';
+const ROAD_PRO = ' Needs a BC Highway Closure Hours Pro key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'road_closures_point',
+  "BC Mountain Highway Closure Hours. One BC mountain highway corridor (by name or nearest to lat/lon): closed right now or not, hours fully closed in the last 7 days, this winter and the last full year against the usual year, number of closures, longest and its cause, and the odds a closure lasts 2, 4, 8, 12 or 24+ hours. Free without a key (20 lookups/day)." + ROAD_NOTE,
+  { ...ROAD_C }, async (a) => stormCall('point', a, 'road-closures')
+);
+server.tool(
+  'road_closures_corridors',
+  "BC Mountain Highway Closure Hours. All 14 corridors side by side: closed now, hours this week, this winter and last year, usual year, and odds of 4+ hours. Free without a key." + ROAD_NOTE,
+  { format: ROAD_CSV }, async (a) => stormCall('corridors', a, 'road-closures')
+);
+server.tool(
+  'road_closures_now',
+  "BC Mountain Highway Closure Hours. What is fully closed right now on the 14 corridors: since when, cause, DriveBC wording, detour, and the odds the total reaches 4, 8, 12 or 24 hours given how long it has been closed. Free without a key." + ROAD_NOTE,
+  {}, async (a) => stormCall('now', a, 'road-closures')
+);
+server.tool(
+  'road_closures_check',
+  "BC Mountain Highway Closure Hours. Track record of the closure-length odds: skill, odds bands said vs happened, method notes. Free without a key." + ROAD_NOTE,
+  {}, async (a) => stormCall('check', a, 'road-closures')
+);
+server.tool(
+  'road_closures_list',
+  "BC Mountain Highway Closure Hours. Every closure since June 2006 for one or more corridors and dates: start, end, hours, cause, how the end is known, detour. Up to 1,000 per call." + ROAD_PRO + ROAD_NOTE,
+  { corridor: z.string().optional().describe('One or more corridor ids, comma separated; default all'), from: z.string().optional().describe('YYYY-MM-DD, default a year ago'), to: z.string().optional().describe('YYYY-MM-DD'), cause: ROAD_CAUSE, min_hours: z.number().optional().describe('Only closures at least this long'), planned: z.enum(['1']).optional().describe('1 = include planned works'), format: ROAD_CSV }, async (a) => stormCall('closures', a, 'road-closures')
+);
+server.tool(
+  'road_closures_closure',
+  "BC Mountain Highway Closure Hours. One closure with DriveBC's own wording for each update. Get the id from road_closures_list." + ROAD_PRO + ROAD_NOTE,
+  { id: z.string().describe('Closure id, e.g. rogers-pass-20251212T1759') }, async (a) => stormCall('closure', a, 'road-closures')
+);
+server.tool(
+  'road_closures_at',
+  "BC Mountain Highway Closure Hours. Was this highway fully closed at this moment? For checking a late load or a claim: yes, no or can't tell, with the closure and any others within a day." + ROAD_PRO + ROAD_NOTE,
+  { ...ROAD_C, time: z.string().describe('YYYY-MM-DDTHH:MM, BC time') }, async (a) => stormCall('at', a, 'road-closures')
+);
+server.tool(
+  'road_closures_years',
+  "BC Mountain Highway Closure Hours. Hours closed, closures and longest closure for every year since 2007, with the usual year and range." + ROAD_PRO + ROAD_NOTE,
+  { ...ROAD_C, format: ROAD_CSV }, async (a) => stormCall('years', a, 'road-closures')
+);
+server.tool(
+  'road_closures_winters',
+  "BC Mountain Highway Closure Hours. The same per winter (October to April), plus this winter against the usual for the date." + ROAD_PRO + ROAD_NOTE,
+  { ...ROAD_C, format: ROAD_CSV }, async (a) => stormCall('winters', a, 'road-closures')
+);
+server.tool(
+  'road_closures_months',
+  "BC Mountain Highway Closure Hours. Average and usual hours closed by calendar month, closures per month and the chance of a 4+ hour closure in that month." + ROAD_PRO + ROAD_NOTE,
+  { ...ROAD_C, format: ROAD_CSV }, async (a) => stormCall('months', a, 'road-closures')
+);
+server.tool(
+  'road_closures_odds',
+  "BC Mountain Highway Closure Hours. Odds a closure lasts 2, 4, 8, 12 or 24+ hours by cause, and given how many hours it has been closed already." + ROAD_PRO + ROAD_NOTE,
+  { ...ROAD_C, cause: ROAD_CAUSE, closed_hours: z.number().min(0).max(72).optional().describe('Hours closed so far'), format: ROAD_CSV }, async (a) => stormCall('odds', a, 'road-closures')
+);
+server.tool(
+  'road_closures_lane',
+  "BC Mountain Highway Closure Hours. A whole truck lane: hours when at least one corridor on it was closed, per year and winter, usual values, and the share of winter days with a 4+ hour closure." + ROAD_PRO + ROAD_NOTE,
+  { lane: z.enum(['calgary-vancouver', 'kelowna-vancouver', 'crowsnest', 'kamloops-vancouver']).optional(), corridors: z.string().optional().describe('Or your own list of corridor ids, comma separated'), format: ROAD_CSV }, async (a) => stormCall('lane', a, 'road-closures')
+);
+server.tool(
+  'road_closures_report',
+  "BC Mountain Highway Closure Hours. Dated closure report for one corridor, up to 31 days, as JSON or pdf=1 for a PDF link. Fleet tier only ($2k/yr), or buy one report for $49 on the page." + ROAD_NOTE,
+  { corridor: z.string().describe('Corridor id or name'), from: z.string().describe('YYYY-MM-DD'), to: z.string().optional().describe('YYYY-MM-DD, default same day'), label: z.string().max(60).optional().describe('Reference printed on the report'), pdf: z.enum(['1']).optional() }, async (a) => stormCall('report', a, 'road-closures')
 );
 
 // ── Alberta 10-Year Extreme Weather Check (driftwest.xyz/extreme-weather-check.html) ──
