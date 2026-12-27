@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const name = { 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2029,6 +2029,85 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC Port Grain Rain-Stop Hours (driftwest.xyz/port-rain.html) ──
+const DOCK_P = { port: z.enum(['vancouver', 'prince-rupert', 'west-vancouver']).describe('west-vancouver = second gauge for Vancouver') };
+const DOCK_F = z.string().optional().describe('YYYY-MM-DD or YYYY-MM-DDTHH:MM, BC clock time');
+const DOCK_T = z.string().optional().describe('Same format; default the newest reading');
+const DOCK_C = { cut: z.number().min(0.2).max(5).optional().describe('Wet-hour cut-off in mm, default 0.2') };
+const DOCK_G = { min_hours: z.number().int().min(2).max(72).optional().describe('Dry-gap length in hours, default 8') };
+const DOCK_X = z.enum(['json', 'csv']).optional();
+const DOCK_NOTE = " Counts wet hours (0.2 mm or more) at the Environment Canada gauge nearest the port. Not a record of when a terminal stopped or whether contract time counted; not legal advice.";
+server.tool(
+  'port_rain_now',
+  "BC Port Grain Rain-Stop Hours. Vancouver, West Vancouver and Prince Rupert now: wet or dry, last 24 h, hours since the last 8-hour dry gap, and this month, winter and year against normal. Free without a key (20 lookups/day)." + DOCK_NOTE,
+  {}, async (a) => stormCall('now', a, 'port-rain')
+);
+server.tool(
+  'port_rain_port',
+  "BC Port Grain Rain-Stop Hours. One port gauge in full: now, this month, winter and year against normal, and the usual year and winter. Free without a key (20 lookups/day)." + DOCK_NOTE,
+  { ...DOCK_P }, async (a) => stormCall('port', a, 'port-rain')
+);
+server.tool(
+  'port_rain_ship',
+  "BC Port Grain Rain-Stop Hours. One ship's stay (any dates): wet hours, share, normal for the same dates, % of normal, dry gaps of 8+ hours, rain, and the second gauge for Vancouver. Free without a key (20 lookups/day)." + DOCK_NOTE,
+  { ...DOCK_P, from: z.string().describe('YYYY-MM-DD or YYYY-MM-DDTHH:MM, BC clock time'), to: z.string().describe('Same format; a plain date includes that whole day. Up to 62 days'), ...DOCK_C, ...DOCK_G }, async (a) => stormCall('ship', a, 'port-rain')
+);
+server.tool(
+  'port_rain_check',
+  "BC Port Grain Rain-Stop Hours. How the numbers were checked: against official daily totals, live against final readings, an independent recount, the two Vancouver gauges, and dropped readings. Free without a key (20 lookups/day)." + DOCK_NOTE,
+  {}, async (a) => stormCall('check', a, 'port-rain')
+);
+server.tool(
+  'port_rain_hours',
+  "BC Port Grain Rain-Stop Hours. Every hour with its reading and wet, dry or unknown, with West Vancouver beside Vancouver. Up to 62 days. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, from: DOCK_F, to: DOCK_T, ...DOCK_C, format: DOCK_X }, async (a) => stormCall('hours', a, 'port-rain')
+);
+server.tool(
+  'port_rain_days',
+  "BC Port Grain Rain-Stop Hours. Wet hours, dry-gap hours and rain per day, with the total against normal. Up to 400 days. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, from: DOCK_F, to: DOCK_T, ...DOCK_C, ...DOCK_G, format: DOCK_X }, async (a) => stormCall('days', a, 'port-rain')
+);
+server.tool(
+  'port_rain_gaps',
+  "BC Port Grain Rain-Stop Hours. Every dry gap long enough to work (8+ hours by default). Up to 400 days. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, from: DOCK_F, to: DOCK_T, ...DOCK_C, ...DOCK_G, format: DOCK_X }, async (a) => stormCall('gaps', a, 'port-rain')
+);
+server.tool(
+  'port_rain_spells',
+  "BC Port Grain Rain-Stop Hours. Longest wet spells with no 8-hour break. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, from: DOCK_F, to: DOCK_T, over: z.number().min(1).max(500).optional().describe('Shortest spell to list in hours, default 24'), ...DOCK_C, format: DOCK_X }, async (a) => stormCall('spells', a, 'port-rain')
+);
+server.tool(
+  'port_rain_months',
+  "BC Port Grain Rain-Stop Hours. Wet hours for every month on record, against normal, with rank. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, month: z.number().int().min(1).max(12).optional().describe('Only this calendar month'), from: z.string().optional().describe('YYYY-MM'), to: z.string().optional().describe('YYYY-MM'), ...DOCK_C, format: DOCK_X }, async (a) => stormCall('months', a, 'port-rain')
+);
+server.tool(
+  'port_rain_winters',
+  "BC Port Grain Rain-Stop Hours. Wet hours for every October to March winter, against normal, with rank. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, ...DOCK_C, format: DOCK_X }, async (a) => stormCall('winters', a, 'port-rain')
+);
+server.tool(
+  'port_rain_years',
+  "BC Port Grain Rain-Stop Hours. Wet hours for every year, against normal, with rank. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, ...DOCK_C, format: DOCK_X }, async (a) => stormCall('years', a, 'port-rain')
+);
+server.tool(
+  'port_rain_plan',
+  "BC Port Grain Rain-Stop Hours. Planning odds for a stay of N days in a given month: dry, middle and wet cases counted from past stays. Not a forecast. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { ...DOCK_P, month: z.number().int().min(1).max(12), days: z.number().min(1).max(30).optional().describe('Length of stay, default 5'), ...DOCK_C, ...DOCK_G }, async (a) => stormCall('plan', a, 'port-rain')
+);
+server.tool(
+  'port_rain_compare',
+  "BC Port Grain Rain-Stop Hours. How often the two Vancouver gauges disagree on wet or dry, for any dates since 2016. Needs a Port Rain-Stop Hours Pro key (DRIFTWEST_STORM_KEY)." + DOCK_NOTE,
+  { from: DOCK_F, to: DOCK_T, ...DOCK_C }, async (a) => stormCall('compare', a, 'port-rain')
+);
+server.tool(
+  'port_rain_report',
+  "BC Port Grain Rain-Stop Hours. The full port rain report for one stay (up to 31 days), with a PDF link when pdf is 1. Exporter tier only ($1.5k/yr); one report can be bought for $99 at driftwest.xyz/port-rain.html." + DOCK_NOTE,
+  { ...DOCK_P, from: z.string(), to: z.string(), ...DOCK_C, label: z.string().max(60).optional().describe('Your reference'), pdf: z.enum(['1']).optional() }, async (a) => stormCall('report', a, 'port-rain')
 );
 
 // ── Western Canada Insolvency Rate Map (driftwest.xyz/insolvency-map.html) ──
