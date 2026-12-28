@@ -667,8 +667,8 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'gold-claims': 'BC River Gold Claim Watch', 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
-    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product;
+    const name = { anchored: 'Vancouver Ships-at-Anchor Count', 'gold-claims': 'BC River Gold Claim Watch', 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product === 'anchored' ? 'ships-at-anchor' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
   return { content: [{ type: 'text', text: body }] };
@@ -2029,6 +2029,68 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── Vancouver Ships-at-Anchor Count (driftwest.xyz/ships-at-anchor.html) ──
+const ANC_A = z.enum(['overflow', 'english-bay', 'captain-passage', 'cowichan-bay', 'houstoun-passage', 'kulleet-bay', 'ladysmith', 'plumper-sound', 'trincomali-channel']).optional().describe('Default overflow = all 32 Southern Gulf Islands berths');
+const ANC_D = z.string().optional().describe('YYYY-MM-DD');
+const ANC_X = z.enum(['json', 'csv']).optional();
+const ANC_NOTE = ' Counted from satellite radar every few days: ships can come and go between looks, a passing ship can count as anchored, and radar cannot name a ship or its cargo. Not for navigation or late-ship claims.';
+const ANC_PRO = ' Needs a Ships-at-Anchor key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'ships_at_anchor_now',
+  'Vancouver Ships-at-Anchor Count. Latest look: big ships at the 32 Southern Gulf Islands overflow berths (count, percent full, difference from normal for the month) and in English Bay, plus averages by year and for the last 12 months. Free without a key (20 lookups/day).' + ANC_NOTE,
+  {}, async (a) => stormCall('now', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_areas',
+  'Vancouver Ships-at-Anchor Count. Latest count for each overflow area (Plumper Sound, Cowichan Bay, Trincomali Channel and more) against normal. Free without a key (20 lookups/day).' + ANC_NOTE,
+  { format: ANC_X }, async (a) => stormCall('areas', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_check',
+  'Vancouver Ships-at-Anchor Count. How the counts were checked: by eye, and against the port authority figures. Free without a key (20 lookups/day).',
+  {}, async (a) => stormCall('check', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_looks',
+  'Vancouver Ships-at-Anchor Count. Every radar look between two dates: overflow ships, berths seen, percent full, English Bay ships and the normals for the month.' + ANC_PRO + ANC_NOTE,
+  { from: ANC_D, to: ANC_D, format: ANC_X }, async (a) => stormCall('looks', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_months',
+  'Vancouver Ships-at-Anchor Count. Monthly average, lowest and highest count since 2016 against normal, for one area. month= keeps one calendar month.' + ANC_PRO,
+  { area: ANC_A, month: z.number().int().min(1).max(12).optional(), format: ANC_X }, async (a) => stormCall('months', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_years',
+  'Vancouver Ships-at-Anchor Count. Average, lowest and highest count per year for one area.' + ANC_PRO,
+  { area: ANC_A, format: ANC_X }, async (a) => stormCall('years', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_berths',
+  'Vancouver Ships-at-Anchor Count. Each overflow berth: share of looks with a ship between two dates, and whether a ship was there at the last look. Berth numbers and spots are ours, not chart positions.' + ANC_PRO,
+  { from: ANC_D, to: ANC_D, format: ANC_X }, async (a) => stormCall('berths', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_berth',
+  'Vancouver Ships-at-Anchor Count. The history of one overflow berth, look by look and by year.' + ANC_PRO,
+  { id: z.string().max(8).describe('Berth id from ships_at_anchor_berths, e.g. PS1'), from: ANC_D, to: ANC_D, format: ANC_X }, async (a) => stormCall('berth', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_ships',
+  'Vancouver Ships-at-Anchor Count. Where each ship lay in one look: position, rough length and direction. No names: radar cannot tell.' + ANC_PRO,
+  { look: z.string().max(20).optional().describe('Look id or YYYY-MM-DD from ships_at_anchor_looks, default the newest'), format: ANC_X }, async (a) => stormCall('ships', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_plan',
+  'Vancouver Ships-at-Anchor Count. What past looks showed for one calendar month: low, middle, high and highest counts. Not a forecast.' + ANC_PRO,
+  { area: ANC_A, month: z.number().int().min(1).max(12) }, async (a) => stormCall('plan', a, 'anchored')
+);
+server.tool(
+  'ships_at_anchor_watch',
+  'Vancouver Ships-at-Anchor Count. List, add or remove email alerts for when an area crosses a level. Give one of above, below, percent or over_normal. Emails only go to the address the key was bought with. Add or remove only when the user asks for it.' + ANC_PRO,
+  { action: z.enum(['list', 'add', 'remove']).optional().describe('Default list'), area: ANC_A, above: z.number().min(1).max(60).optional().describe('Ships at or above'), below: z.number().min(0).max(60).optional().describe('Ships at or below'), percent: z.number().min(1).max(100).optional().describe('Percent of overflow berths full, at or above'), over_normal: z.number().min(1).max(60).optional().describe('Ships above the 2023-2025 average for the month'), id: z.number().int().positive().optional().describe('Alert id to remove') }, async (a) => stormCall('watch', a, 'anchored')
 );
 
 // ── BC River Gold Claim Watch (driftwest.xyz/gold-claims.html) ──
