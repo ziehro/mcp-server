@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const name = { 'gold-claims': 'BC River Gold Claim Watch', 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2029,6 +2029,69 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC River Gold Claim Watch (driftwest.xyz/gold-claims.html) ──
+const GOLD_W = { town: z.string().optional().describe('BC town or place name, e.g. Wells. Or give lat and lon'), lat: z.number().min(48).max(60.1).optional(), lon: z.number().min(-139.5).max(-113.5).optional() };
+const GOLD_KM = z.number().min(1).max(100).optional().describe('Radius in km, default 25');
+const GOLD_KM5 = z.number().min(1).max(30).optional().describe('Radius in km, default 5');
+const GOLD_X = z.enum(['json', 'csv']).optional();
+const GOLD_NOTE = ' A claim near its last day is not available ground: the holder can renew until midnight, and new claims go through First Nations consultation. The score is not an estimate of gold. Mineral Titles Online is the official record.';
+const GOLD_PRO = ' Needs a River Gold Claim Watch key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'gold_claims_soon',
+  'BC River Gold Claim Watch. All of BC now: placer claims that end within 7, 30 and 90 days, hectares, how many have a top-5% stream gold sample within 5 km, and the busiest areas. Free without a key (20 lookups/day).' + GOLD_NOTE,
+  {}, async (a) => stormCall('soon', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_near',
+  'BC River Gold Claim Watch. Around one place: placer claims, leases and applications, how many end within 7, 30 and 90 days, middle and best ground score, and the next three to end. Free without a key (20 lookups/day).' + GOLD_NOTE,
+  { ...GOLD_W, km: GOLD_KM }, async (a) => stormCall('near', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_claim',
+  'BC River Gold Claim Watch. One placer claim by tenure number: days left, 0-100 score and its parts, best stream sample within 5 km, earlier claims on the same ground, reserves, overlapping titles, outline and changes. Free without a key (20 lookups/day).' + GOLD_NOTE,
+  { claim: z.number().int().positive().describe('Tenure number, e.g. 1092384') }, async (a) => stormCall('claim', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_check',
+  'BC River Gold Claim Watch. How the numbers were checked: an independent recount, whether high-scoring claims are kept more often, and claims against random ground. Free without a key (20 lookups/day).',
+  {}, async (a) => stormCall('check', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_list',
+  'BC River Gold Claim Watch. The full list for an area or all of BC: claims that end within N days, or all claims, leases or applications, sorted by days left, score, size or distance.' + GOLD_PRO + GOLD_NOTE,
+  { ...GOLD_W, km: GOLD_KM, type: z.enum(['due', 'claims', 'leases', 'applications', 'all']).optional().describe('Default due = claims that end within days'), days: z.number().int().min(0).max(4000).optional().describe('For type due, default 90'), min_score: z.number().min(0).max(100).optional(), open: z.enum(['1']).optional().describe('1 = leave out ground a reserve blocks or another title holds'), sort: z.enum(['days', 'score', 'hectares', 'distance']).optional(), limit: z.number().int().min(1).max(500).optional(), offset: z.number().int().min(0).optional(), format: z.enum(['json', 'csv', 'geojson']).optional() }, async (a) => stormCall('list', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_areas',
+  'BC River Gold Claim Watch. Every area ranked by claims that end within 90 days, with hectares, strong samples and top and middle score.' + GOLD_PRO + GOLD_NOTE,
+  { format: GOLD_X }, async (a) => stormCall('areas', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_changes',
+  'BC River Gold Claim Watch. What changed on the provincial file, from our own daily record since 2026-12-28: renewed, lapsed, new applications, new claims and approvals, for an area or all of BC.' + GOLD_PRO + GOLD_NOTE,
+  { ...GOLD_W, km: GOLD_KM, from: z.string().optional().describe('YYYY-MM-DD, default 7 days ago'), to: z.string().optional().describe('YYYY-MM-DD, default today'), what: z.enum(['renewed', 'lapsed', 'ended', 'new_application', 'new_title', 'approved', 'application_closed', 'date_moved_back', 'protected', 'protection_ended']).optional(), format: GOLD_X }, async (a) => stormCall('changes', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_samples',
+  'BC River Gold Claim Watch. Government stream and moss samples with a gold reading (ppb) around a place, strongest first.' + GOLD_PRO + ' One high reading can come from a single grain of gold, and most samples are decades old.',
+  { ...GOLD_W, km: GOLD_KM5, format: GOLD_X }, async (a) => stormCall('samples', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_past',
+  'BC River Gold Claim Watch. Earlier placer claims around a place that are no longer held, with size and estimated year issued.' + GOLD_PRO,
+  { ...GOLD_W, km: GOLD_KM5, format: GOLD_X }, async (a) => stormCall('past', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_watch',
+  'BC River Gold Claim Watch. List, add or remove email alerts: an area (claims newly inside N days, and changes) or one claim (60, 30, 14, 7, 3 and 1 days before its date). Emails only go to the address the key was bought with. Add or remove only when the user asks for it. Alerts can be late or missed, so claim holders should keep their own reminders.' + GOLD_PRO,
+  { action: z.enum(['list', 'add', 'remove']).optional().describe('Default list'), ...GOLD_W, km: GOLD_KM, days: z.number().int().min(1).max(180).optional().describe('Days ahead for an area alert, default 30'), min_score: z.number().min(0).max(100).optional(), claim: z.number().int().positive().optional().describe('Watch one claim instead of an area'), id: z.number().int().positive().optional().describe('Alert id to remove') }, async (a) => stormCall('watch', a, 'gold-claims')
+);
+server.tool(
+  'gold_claims_report',
+  'BC River Gold Claim Watch. The full one-area report (up to 40 km): claims that end within 180 days, highest scores, samples, applications, reserves and past claims, with a PDF link when pdf is 1. Needs a broker key; one PDF can also be bought at driftwest.xyz/gold-claims.html.' + GOLD_NOTE,
+  { ...GOLD_W, km: z.number().min(1).max(40).optional().describe('Radius in km, default 25'), label: z.string().max(60).optional(), pdf: z.enum(['1']).optional() }, async (a) => stormCall('report', a, 'gold-claims')
 );
 
 // ── BC Port Grain Rain-Stop Hours (driftwest.xyz/port-rain.html) ──
