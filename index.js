@@ -667,7 +667,7 @@ async function stormCall(endpoint, params, product = 'storm-days') {
   const body = await res.text();
   if (!res.ok) {
     let msg = body; try { msg = JSON.parse(body).error; } catch {}
-    const name = { anchored: 'Vancouver Ships-at-Anchor Count', 'gold-claims': 'BC River Gold Claim Watch', 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
+    const name = { 'gold-river': 'BC Gold River Low-Water Days', anchored: 'Vancouver Ships-at-Anchor Count', 'gold-claims': 'BC River Gold Claim Watch', 'port-rain': 'BC Port Grain Rain-Stop Hours', insolvency: 'Western Canada Insolvency Rate Map', 'smoke-days': 'Smoke-Day Index', 'dry-lightning': 'Dry Lightning Days', greenness: 'Field Greenness Anomaly', 'harvest-window': 'Harvest Weather Window Index', 'sea-days': 'BC Coast Workable Sea Days', 'whale-risk': 'BC Whale Strike-Risk Grid', 'marine-heat': 'BC Coast Marine Heatwave Days', 'river-lowflow': 'Alberta River Low-Flow Days', 'burn-scar': 'BC Burn-Scar Hazard Grid', 'egress-squeeze': 'Gas Egress Squeeze Days', 'crop-yield': 'Alberta Crop Yield Nowcast', 'rain-days': 'BC Atmospheric-River Rain Days', 'snow-days': 'Western Canada Snow-Cover Days', 'flood-days': 'BC Floodplain Radar Flood Days', 'surge-days': 'Salish Sea Storm-Surge Days', 'bloom-days': 'BC Coast Algal Bloom Days', 'hail-days': 'Alberta Hail-Likely Days', 'wind-drought': 'Alberta Cold-Calm Wind Drought Hours', 'flare-nights': 'Alberta Gas Flare Nights', 'frost-thaw': 'Alberta Frost-Thaw Haul Index', 'grain-pace': 'Prairie Grain Delivery Pace', 'heating-dd': 'Alberta Heating Degree-Days', 'crop-mix': 'Alberta Township Crop Mix', 'fog-hours': 'BC Coast Fog Hours', 'river-ice': 'Alberta River Ice Season Days', 'seed-land': 'Alberta Seed Field Land History', 'seed-frost': 'Alberta Seed-Lot Frost Risk', 'near-miss': 'BC Wildfire Near-Miss Index', snowpack: 'BC Snowpack Catch-Up Odds', 'extreme-weather': 'Alberta 10-Year Extreme Weather Check', 'road-closures': 'BC Mountain Highway Closure Hours', 'cooling-hours': 'Alberta Data-Centre Cooling Hours' }[product] || 'Storm-Day Index';
     const page = product === 'greenness' ? 'field-greenness' : product === 'surge-days' ? 'storm-surge' : product === 'extreme-weather' ? 'extreme-weather-check' : product === 'road-closures' ? 'highway-closures' : product === 'insolvency' ? 'insolvency-map' : product === 'anchored' ? 'ships-at-anchor' : product;
     return { content: [{ type: 'text', text: `${name} ${res.status}: ${msg}${res.status === 402 ? `\nSet DRIFTWEST_STORM_KEY to a Pro key: https://driftwest.xyz/${page}.html` : ''}` }], isError: res.status >= 500 };
   }
@@ -2029,6 +2029,72 @@ server.tool(
   'seed_frost_province',
   'Alberta Seed-Lot Frost Risk province summary per harvest year 2010 on: cells with killing frost by Sep 15 and Sep 30, median frost date, median wet days vs normal, median and p90 score, cells high or severe, and the same by region (south, central, northeast, northwest, Peace). Needs a Seed-Lot Frost Risk Pro key.' + SFR_NOTE,
   {}, async (a) => stormCall('province', a, 'seed-frost')
+);
+
+// ── BC Gold River Low-Water Days (driftwest.xyz/gold-river.html) ──
+const GLW_G = z.string().max(80).describe('River gauge number, e.g. 08KH006, or its name, e.g. "Quesnel River near Quesnel". Use gold_river_near to find one');
+const GLW_X = z.enum(['json', 'csv']).optional();
+const GLW_NOTE = ' Low water is not permission to dig (claims, permits, fish windows and First Nations rights apply), a gauge is not a photo of one bar, and this is not for river safety.';
+const GLW_PRO = ' Needs a Gold River Low-Water key (DRIFTWEST_STORM_KEY).';
+server.tool(
+  'gold_river_now',
+  'BC Gold River Low-Water Days. The May to October season across 127 BC river gauges near placer (river gold) claims: how many rivers had more low-water days than normal, and the 12 gauges with the most claims on their river. Free without a key (20 lookups/day).' + GLW_NOTE,
+  {}, async (a) => stormCall('now', a, 'gold-river')
+);
+server.tool(
+  'gold_river_near',
+  'BC Gold River Low-Water Days. The 5 river gauges nearest a BC town or point, with low-water days this season against normal and flow now as a percent of the low-water mark. Free without a key (20 lookups/day).' + GLW_NOTE,
+  { town: z.string().optional().describe('BC town or place name, e.g. Quesnel. Or give lat and lon'), lat: z.number().min(48).max(60.1).optional(), lon: z.number().min(-139.5).max(-113.5).optional() }, async (a) => stormCall('near', a, 'gold-river')
+);
+server.tool(
+  'gold_river_gauge',
+  'BC Gold River Low-Water Days. One river gauge: low-water days this season against normal, first low day, longest low run, last big flood, and flow now as a percent of the low-water mark. Free without a key (20 lookups/day).' + GLW_NOTE,
+  { gauge: GLW_G }, async (a) => stormCall('gauge', a, 'gold-river')
+);
+server.tool(
+  'gold_river_check',
+  'BC Gold River Low-Water Days. How it was checked: bare gravel in satellite photos on low and other days, live readings against the final archive, and how far a nearby gauge can be trusted. Free without a key (20 lookups/day).',
+  {}, async (a) => stormCall('check', a, 'gold-river')
+);
+server.tool(
+  'gold_river_list',
+  'BC Gold River Low-Water Days. All gauges for one season: low-water days, normal, difference, first low day, last big flood and claims on the river.' + GLW_PRO,
+  { year: z.number().int().min(1960).optional().describe('Default the season under way, or the last one'), sort: z.enum(['claims', 'low_days', 'difference', 'pct', 'flood']).optional(), format: GLW_X }, async (a) => stormCall('list', a, 'gold-river')
+);
+server.tool(
+  'gold_river_history',
+  'BC Gold River Low-Water Days. Every season at one gauge: low days in total and by month, first low day, longest run.' + GLW_PRO,
+  { gauge: GLW_G, format: GLW_X }, async (a) => stormCall('history', a, 'gold-river')
+);
+server.tool(
+  'gold_river_days',
+  'BC Gold River Low-Water Days. Day by day for one year: flow as a percent of the low-water mark, and whether it was a low day.' + GLW_PRO,
+  { gauge: GLW_G, year: z.number().int().min(1960).optional(), format: GLW_X }, async (a) => stormCall('days', a, 'gold-river')
+);
+server.tool(
+  'gold_river_plan',
+  'BC Gold River Low-Water Days. For planned dates between May 1 and October 31: how often the river was low on those dates, 1991-2020 and the last 10 years. Not a forecast.' + GLW_PRO + GLW_NOTE,
+  { gauge: GLW_G, from: z.string().describe('MM-DD'), to: z.string().describe('MM-DD'), format: GLW_X }, async (a) => stormCall('plan', a, 'gold-river')
+);
+server.tool(
+  'gold_river_floods',
+  'BC Gold River Low-Water Days. Big floods at one gauge (above the level 1 yearly peak in 5 reached) and every yearly peak against a typical one.' + GLW_PRO,
+  { gauge: GLW_G, format: GLW_X }, async (a) => stormCall('floods', a, 'gold-river')
+);
+server.tool(
+  'gold_river_match',
+  'BC Gold River Low-Water Days. The river gauge for a BC placer claim number: on the same river (with km along the river) or only the nearest gauge, plus how low the river is.' + GLW_PRO,
+  { claim: z.number().int().positive().describe('Placer tenure number') }, async (a) => stormCall('match', a, 'gold-river')
+);
+server.tool(
+  'gold_river_claims',
+  'BC Gold River Low-Water Days. Placer claims that use one gauge: those on its river, and those with only a nearby gauge.' + GLW_PRO,
+  { gauge: GLW_G, format: GLW_X }, async (a) => stormCall('claims', a, 'gold-river')
+);
+server.tool(
+  'gold_river_watch',
+  'BC Gold River Low-Water Days. List, add or remove email alerts for when a river drops to low water (May to October) or reaches flood level. Emails only go to the address the key was bought with. Add or remove only when the user asks for it.' + GLW_PRO,
+  { action: z.enum(['list', 'add', 'remove']).optional().describe('Default list'), gauge: z.string().max(80).optional(), claim: z.number().int().positive().optional().describe('Placer claim number, in place of gauge'), kind: z.enum(['low', 'flood']).optional().describe('Default low'), pct: z.number().min(20).max(300).optional().describe('Alert level as percent of the low-water mark, default 100'), id: z.number().int().positive().optional().describe('Alert id to remove') }, async (a) => stormCall('watch', a, 'gold-river')
 );
 
 // ── Vancouver Ships-at-Anchor Count (driftwest.xyz/ships-at-anchor.html) ──
